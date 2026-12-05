@@ -1,1 +1,1 @@
-{"name":"Futebol Maluco","short_name":"Futebol Maluco","start_url":"./","display":"standalone","orientation":"landscape","background_color":"#071b17","theme_color":"#071b17","description":"Futebol arcade de 1x1 a 5x5."}
+{"name":"Futebol Maluco","short_name":"Futebol Maluco","description":"Futebol arcade brasileiro de 1x1 a 5x5","start_url":"./","scope":"./","display":"fullscreen","orientation":"landscape","background_color":"#071b17","theme_color":"#071b17"}
