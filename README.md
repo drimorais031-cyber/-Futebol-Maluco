@@ -1,6 +1,6 @@
 # Futebol Maluco
 
-Jogo de futebol arcade brasileiro em HTML5 Canvas, para computador e celular Android. Partidas de 1x1 a 5x5, doze clubes, IA, eventos de caos, orbes, áudio procedural e cache offline.
+Jogo de futebol arcade 3D com Three.js, para computador e celular Android. Partidas de 1x1 a 5x5, doze clubes, IA, eventos de caos, orbes, áudio procedural e cache offline dos arquivos do jogo. O motor Three.js é carregado pelo CDN jsDelivr e requer internet na primeira carga e para abrir o jogo em uma instalação sem o módulo previamente armazenado pelo navegador.
 
 ## Como jogar
 1. Escolha seu time e o adversário.
@@ -40,7 +40,7 @@ Os IDs de exemplo estão centralizados em `js/config.js`. `enabled` começa como
 
 ## Estrutura
 - `index.html`, `css/style.css`: interface e layout responsivo.
-- `js/game.js`: simulação Canvas, jogadores, bola, IA, caos e orbes.
+- `js/game.js`: simulação da partida e renderização 3D com Three.js (campo, estádio, jogadores, gols, bola, IA, caos e orbes).
 - `js/teams.js`: identidade visual dos clubes.
 - `js/audio.js`: efeitos e música sintetizados por Web Audio.
 - `js/ads.js`, `js/config.js`: pontos de integração e IDs de anúncios.
