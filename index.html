@@ -42,8 +42,8 @@ body.playing .hud{position:absolute;z-index:3;top:env(safe-area-inset-top,4px);l
 body.playing .team{font-size:clamp(9px,2.2vw,12px)}
 body.playing .score{font-size:clamp(18px,5vw,25px)}
 body.playing .clock{font-size:clamp(12px,3vw,17px);min-width:45px}
-body.playing #fieldWrap{position:absolute;inset:0;width:100%;height:100%;display:block}
-body.playing canvas{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;aspect-ratio:auto;object-fit:fill;border-radius:0}
+body.playing #fieldWrap{position:absolute;inset:0;width:100%;height:100%;display:grid;place-items:center;overflow:hidden}
+body.playing canvas{position:relative;inset:auto;width:min(100vw,166.6667vh);height:min(100vh,60vw);max-width:none;max-height:none;aspect-ratio:8/5;object-fit:contain;border-radius:0}
 body.playing #pause{position:absolute;z-index:5;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));padding:7px 11px}
 body.playing #controls{position:absolute;z-index:4;left:0;right:0;bottom:max(8px,env(safe-area-inset-bottom));height:auto;width:100%;max-width:none;margin:0;padding:0 clamp(12px,4vw,34px);align-items:flex-end;pointer-events:none}
 body.playing #controls>div,.actions,.actions>div{pointer-events:auto}
