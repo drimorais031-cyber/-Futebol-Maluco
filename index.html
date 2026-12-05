@@ -65,23 +65,98 @@ for(let s=0;s<2;s++)for(let i=0;i<n;i++){let x=s===0?170+i*38:W-170-i*38,y=H/2+(
 $('hn').textContent=abbr[home];$('an').textContent=abbr[away];$('hs').textContent='0';$('as').textContent='0';$('clock').textContent='02:00';$('menu').style.display='none';$('game').style.display='flex';$('result').style.display='none';$('pauseLayer').style.display='none';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
 function nearest(side,x,y){let list=state.players[side],best=0,dist=1e9;list.forEach((p,i)=>{let d=(p.x-x)**2+(p.y-y)**2;if(d<dist){dist=d;best=i}});return best}
 function movePlayer(p,tx,ty,speed,dt){let dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy)||1;let accel=Math.min(1,dt*7);p.vx+=(dx/d*speed-p.vx)*accel;p.vy+=(dy/d*speed-p.vy)*accel;p.x=clamp(p.x+p.vx*dt,96,864);p.y=clamp(p.y+p.vy*dt,106,494)}
-function update(dt){if(!state||state.paused||state.over)return;let s=state,b=s.ball;s.time-=dt;if(s.time<=0){s.time=0;if(s.score[0]===s.score[1]){s.golden=true}else finish();}if(s.golden&&s.score[0]!==s.score[1])finish();
-if(s.chaos>0)s.chaos-=dt;else if(Math.random()<dt*.025){s.chaos=10;s.chaosType=['BOLA TURBO','GRAVIDADE LUNAR','VENTANIA'][Math.floor(Math.random()*3)];sound(700,.15,'square')}
-let owner=b.owner;if(owner){let p=s.players[owner.side][owner.i];let targetX=p.x+(owner.side===0?17:-17),targetY=p.y+3;b.x+=(targetX-b.x)*Math.min(1,dt*16);b.y+=(targetY-b.y)*Math.min(1,dt*16);b.vx=p.vx;b.vy=p.vy}
-let human=s.players[0][s.controlled];let mx=stick.x+(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),my=stick.y+(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);let mag=Math.hypot(mx,my);if(mag>1){mx/=mag;my/=mag}
-movePlayer(human,human.x+mx*100,human.y+my*100,245,dt);
-for(let side=0;side<2;side++)for(let i=0;i<s.n;i++){let p=s.players[side][i];if(side===0&&i===s.controlled)continue;let isOwner=b.owner&&b.owner.side===side&&b.owner.i===i;let tx,ty;if(isOwner){tx=p.x+(side===0?110:-110);ty=H/2+(H/2-p.y)*.12}else if(side===1){tx=b.x+(side===0?45:-45);ty=b.y+(p.i-(s.n-1)/2)*28}else{tx=145+i*28;ty=H/2+(i-(s.n-1)/2)*100}let sp=(side===1?190*s.difficulty:180);movePlayer(p,tx,ty,sp,dt)}
-// possession and collisions
-for(let side=0;side<2;side++)for(let i=0;i<s.n;i++){let p=s.players[side][i],d=Math.hypot(p.x-b.x,p.y-b.y);if(d<p.r+b.r+8){if(!b.owner||b.owner.side!==side||d<18){b.owner={side,i};if(side===0)s.controlled=i;}}}
-if(b.owner&&b.owner.side===1&&Math.random()<dt*.7){let p=s.players[1][b.owner.i];if((sideDist(0,p.x)<260)&&Math.random()<dt*1.8)shoot(1,p)}
-b.vx*=Math.pow(.988,dt*60);b.vy*=Math.pow(.988,dt*60);b.x+=b.vx*dt;b.y+=b.vy*dt;if(!b.owner){if(b.y<b.r+90||b.y>H-b.r-90)b.vy*=-.82;if(b.x<80&&Math.abs(b.y-H/2)<80)goal(1);else if(b.x>W-80&&Math.abs(b.y-H/2)<80)goal(0);else if(b.x<80||b.x>W-80)b.vx*=-.8}
-if(b.x>W/2-8&&b.x<W/2+8&&b.y>35&&b.y<H-35)b.vx*=.99;
-if(s.chaos>0&&s.chaosType==='BOLA TURBO'){b.vx*=1.004;b.vy*=1.004}if(s.chaos>0&&s.chaosType==='VENTANIA'){b.vx+=Math.sin(performance.now()/400)*20*dt}
-if(Math.random()<dt*.012&&s.orbs.length<2)s.orbs.push({x:rand(200,760),y:rand(100,500),t:10});s.orbs=s.orbs.filter(o=>{o.t-=dt;if(Math.hypot(o.x-b.x,o.y-b.y)<24){b.vx*=1.7;b.vy*=1.7;s.chaos=Math.max(s.chaos,5);s.chaosType='BOLA TURBO';return false}return o.t>0});
-let clock=s.golden?'GOL DE OURO':Math.floor(s.time/60).toString().padStart(2,'0')+':'+Math.floor(s.time%60).toString().padStart(2,'0');$('clock').textContent=clock;$('hs').textContent=s.score[0];$('as').textContent=s.score[1]}
+function update(dt){
+  if(!state||state.paused||state.over)return;
+  const s=state,b=s.ball;
+  s.time-=dt;
+  if(s.time<=0){s.time=0;if(s.score[0]===s.score[1])s.golden=true;else finish();}
+  if(s.golden&&s.score[0]!==s.score[1])finish();
+  if(s.chaos>0)s.chaos-=dt;
+  else if(Math.random()<dt*.025){s.chaos=10;s.chaosType=['BOLA TURBO','GRAVIDADE LUNAR','VENTANIA'][Math.floor(Math.random()*3)];sound(700,.15,'square');}
+
+  // Controle responsivo do jogador principal.
+  let human=s.players[0][s.controlled];
+  let mx=stick.x+(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);
+  let my=stick.y+(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);
+  let mag=Math.hypot(mx,my);if(mag>1){mx/=mag;my/=mag;}
+  human.vx=mx*285;human.vy=my*285;
+  human.x=clamp(human.x+human.vx*dt,96,864);human.y=clamp(human.y+human.vy*dt,106,494);
+
+  // Companheiros acompanham a jogada em vez de ficarem parados.
+  for(let i=0;i<s.n;i++){
+    const p=s.players[0][i];if(i===s.controlled)continue;
+    const tx=b.owner&&b.owner.side===0?clamp(b.x-75-i*22,115,845):clamp(b.x-55-i*25,115,845);
+    const ty=clamp(b.y+(i%2?95:-95),120,480);
+    movePlayer(p,tx,ty,205,dt);
+  }
+  // Um rival pressiona a bola; os outros dão cobertura.
+  const rivalChaser=nearest(1,b.x,b.y);
+  for(let i=0;i<s.n;i++){
+    const p=s.players[1][i];let tx,ty;
+    if(b.owner&&b.owner.side===1&&b.owner.i===i){tx=clamp(p.x-120,100,850);ty=clamp(H/2+(H/2-p.y)*.15,110,490);}
+    else if(i===rivalChaser){tx=b.x-18;ty=b.y;}
+    else{tx=clamp(b.x+85+i*24,110,850);ty=clamp(b.y+(i%2?100:-100),115,485);}
+    movePlayer(p,tx,ty,195*s.difficulty,dt);
+  }
+
+  // Posse acompanha o jogador. A bola solta é dominada pelo atleta mais próximo.
+  if(b.owner){
+    const p=s.players[b.owner.side][b.owner.i],dir=b.owner.side===0?1:-1;
+    b.x+=(p.x+dir*18-b.x)*Math.min(1,dt*20);
+    b.y+=(p.y+3-b.y)*Math.min(1,dt*20);
+    b.vx=p.vx;b.vy=p.vy;
+    const enemySide=1-b.owner.side,enemyIndex=nearest(enemySide,b.x,b.y),enemy=s.players[enemySide][enemyIndex];
+    if(Math.hypot(enemy.x-b.x,enemy.y-b.y)<19){
+      b.owner={side:enemySide,i:enemyIndex};
+      if(enemySide===0)s.controlled=enemyIndex;
+      sound(260,.05,'square');
+    }
+  }else{
+    let best=null,bestDist=48;
+    for(let side=0;side<2;side++)for(let i=0;i<s.n;i++){
+      const p=s.players[side][i],d=Math.hypot(p.x-b.x,p.y-b.y);
+      if(d<bestDist){bestDist=d;best={side,i};}
+    }
+    if(best){b.owner=best;if(best.side===0)s.controlled=best.i;}
+  }
+
+  if(b.owner&&b.owner.side===1&&Math.random()<dt*.65){
+    const p=s.players[1][b.owner.i];
+    if(p.x<300&&Math.random()<dt*1.5)shoot(1,p);
+  }
+  if(!b.owner){
+    b.vx*=Math.pow(.992,dt*60);b.vy*=Math.pow(.992,dt*60);
+    b.x+=b.vx*dt;b.y+=b.vy*dt;
+    const inGoal=b.y>H/2-76&&b.y<H/2+76;
+    if(b.x<=80&&inGoal){goal(1);return;}
+    if(b.x>=880&&inGoal){goal(0);return;}
+    if(b.y<90+b.r){b.y=90+b.r;b.vy=Math.abs(b.vy)*.78;}
+    if(b.y>510-b.r){b.y=510-b.r;b.vy=-Math.abs(b.vy)*.78;}
+    if(b.x<80){b.x=80;b.vx=Math.abs(b.vx)*.78;}
+    if(b.x>880){b.x=880;b.vx=-Math.abs(b.vx)*.78;}
+  }
+  if(s.chaos>0&&s.chaosType==='BOLA TURBO'){b.vx*=1.004;b.vy*=1.004;}
+  if(s.chaos>0&&s.chaosType==='VENTANIA')b.vx+=Math.sin(performance.now()/400)*20*dt;
+  if(Math.random()<dt*.012&&s.orbs.length<2)s.orbs.push({x:rand(200,760),y:rand(100,500),t:10});
+  s.orbs=s.orbs.filter(o=>{o.t-=dt;if(Math.hypot(o.x-b.x,o.y-b.y)<24){b.vx*=1.7;b.vy*=1.7;s.chaos=Math.max(s.chaos,5);s.chaosType='BOLA TURBO';return false;}return o.t>0;});
+  $('clock').textContent=s.golden?'GOL DE OURO':Math.floor(s.time/60).toString().padStart(2,'0')+':'+Math.floor(s.time%60).toString().padStart(2,'0');
+  $('hs').textContent=s.score[0];$('as').textContent=s.score[1];
+}
 function sideDist(x,y){return Math.abs(x-y)}
-function shoot(side,p){let b=state.ball;if(b.owner&&b.owner.side===side){let dir=side===0?1:-1;let aimY=H/2+(H/2-p.y)*.28;b.owner=null;b.vx=dir*(state.chaos>0&&state.chaosType==='BOLA TURBO'?780:620);b.vy=clamp((aimY-b.y)*1.8,-210,210);sound(180,.13,'triangle')}}
-function goal(side){let s=state;s.score[side]++;s.goalFlash=1;s.ball={x:W/2,y:H/2,vx:0,vy:0,r:10,owner:null};s.players.forEach((arr,k)=>arr.forEach((p,i)=>{p.x=k===0?170+i*38:W-170-i*38;p.y=H/2+(i-(s.n-1)/2)*75;p.vx=p.vy=0}));s.controlled=0;sound(880,.4,'sawtooth');if(s.golden)finish()}
+function shoot(side,p){
+  const b=state.ball;if(!b.owner||b.owner.side!==side)return;
+  const dir=side===0?1:-1,aimY=clamp(H/2+(H/2-p.y)*.18,H/2-35,H/2+35);
+  b.owner=null;b.x=p.x+dir*22;b.y=p.y+2;
+  b.vx=dir*(state.chaos>0&&state.chaosType==='BOLA TURBO'?820:720);
+  b.vy=clamp((aimY-b.y)*1.25,-145,145);sound(180,.13,'triangle');
+}
+function goal(side){
+  const s=state;s.score[side]++;s.goalFlash=1;
+  $('hs').textContent=s.score[0];$('as').textContent=s.score[1];
+  s.ball={x:W/2,y:H/2,vx:0,vy:0,r:10,owner:null};
+  s.players.forEach((arr,k)=>arr.forEach((p,i)=>{p.x=k===0?170+i*38:W-170-i*38;p.y=H/2+(i-(s.n-1)/2)*75;p.vx=p.vy=0;}));
+  s.controlled=0;sound(880,.4,'sawtooth');if(s.golden)finish();
+}
 function finish(){if(!state||state.over)return;state.over=true;let win=state.score[0]===state.score[1]?'EMPATE':state.score[0]>state.score[1]?'VITÓRIA!':'DERROTA';$('resultTitle').textContent=win;$('resultText').textContent=state.home+' '+state.score[0]+' x '+state.score[1]+' '+state.away;$('result').style.display='grid'}
 
 // Torcida posicionada de forma fixa para não piscar a cada quadro.
@@ -193,7 +268,7 @@ function draw(){
 }
 function loop(t){let dt=Math.min(.033,(t-last)/1000||0);last=t;update(dt);draw();if(state&&!state.over)raf=requestAnimationFrame(loop)}
 $('start').onclick=startGame;$('again').onclick=startGame;$('back').onclick=()=>{$('game').style.display='none';$('menu').style.display='grid';state=null;cancelAnimationFrame(raf)};$('pause').onclick=()=>{if(!state)return;state.paused=true;$('pauseLayer').style.display='grid'};$('resume').onclick=()=>{state.paused=false;$('pauseLayer').style.display='none';last=performance.now();raf=requestAnimationFrame(loop)};$('quit').onclick=()=>{$('pauseLayer').style.display='none';$('back').click()};
-$('kick').addEventListener('pointerdown',e=>{e.preventDefault();if(!state)return;let p=state.players[0][state.controlled];shoot(0,p);if(!state.ball.owner){let b=state.ball;b.vx=500;b.vy=(H/2-b.y)*.6;sound(160,.1,'triangle')}});
+$('kick').addEventListener('pointerdown',e=>{e.preventDefault();if(!state)return;shoot(0,state.players[0][state.controlled]);});
 $('pad').addEventListener('pointerdown',e=>{pointer=true;$('pad').setPointerCapture(e.pointerId);padMove(e)});$('pad').addEventListener('pointermove',e=>{if(pointer)padMove(e)});function padMove(e){let r=$('pad').getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=Math.hypot(dx,dy),max=r.width*.34;if(m>max){dx=dx/m*max;dy=dy/m*max}stick={x:dx/max,y:dy/max};$('stick').style.transform='translate('+dx+'px,'+dy+'px)'}function padEnd(){pointer=false;stick={x:0,y:0};$('stick').style.transform=''}
 $('pad').addEventListener('pointerup',padEnd);$('pad').addEventListener('pointercancel',padEnd);
 window.addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '){e.preventDefault();if(state){let p=state.players[0][state.controlled];shoot(0,p)}}});window.addEventListener('keyup',e=>keys[e.key]=false);
