@@ -62,7 +62,7 @@ export class FootballGame{
  const leadY=(p.vy+(nearBall?b.vy*.35:0))*.12;
  const attackingArea=b.x<220||b.x>700;
  const crowded=s.players[0].some(q=>q!==p&&Math.hypot(q.x-p.x,q.y-p.y)<95)||s.players[1].some(q=>Math.hypot(q.x-p.x,q.y-p.y)<95);
- cam.targetZoom=attackingArea?1.105:(crowded?1.025:1.045);
+ cam.targetZoom=attackingArea?1.18:(crowded?1.12:1.15);
  const desiredX=clamp(focusX+leadX, this.W/(2*cam.targetZoom),this.W-this.W/(2*cam.targetZoom));
  const desiredY=clamp(focusY+leadY, this.H/(2*cam.targetZoom),this.H-this.H/(2*cam.targetZoom));
  const smooth=1-Math.exp(-dt*4.2);
