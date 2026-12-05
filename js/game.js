@@ -121,7 +121,7 @@ export class FootballGame{
   if(s.extraBall){this.extraBallModel.visible=true;this.extraBallModel.position.set(s.extraBall.x-460,9,s.extraBall.y-320)}else this.extraBallModel.visible=false;
   while(this.orbModels.length<s.orbs.length){const o=s.orbs[this.orbModels.length],m=this.make3DOrb(o);this.orbModels.push(m);this.dynamicGroup.add(m.group)}
   this.orbModels.forEach((m,i)=>{const o=s.orbs[i];m.group.visible=!!o;if(o){m.group.position.set(o.x-460,17+Math.sin(o.phase)*3,o.y-320);m.group.rotation.y+=.035}});
-  const targetX=focusX,targetZ=focusZ,baseHeight=cam.mode==="full"?650:650/zoom,back=cam.mode==="full"?120:120/zoom;
+  const targetX=focusX,targetZ=focusZ,baseHeight=cam.mode==="full"?470:470/zoom,back=cam.mode==="full"?88:88/zoom;
   const desired=new T.Vector3(targetX,baseHeight,targetZ+back);this.camera3D.position.lerp(desired,.10);this.camera3D.lookAt(targetX,0,targetZ);
   this.goalGroups.forEach((g,i)=>{g.position.z=this.goalCenter()-320});
   if(s.chaos?.name==="CAMPO DE GELO"){this.scene.fog.color.setHex(0x9bcbd4)}else this.scene.fog.color.setHex(0x07130f);
