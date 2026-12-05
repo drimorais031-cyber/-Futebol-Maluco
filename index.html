@@ -19,20 +19,20 @@ select{width:100%;background:#071b17;color:white;border:1px solid #ffffff25;bord
 .secondary{background:#ffffff12;color:#eaffef;border:1px solid #ffffff22;border-radius:12px;padding:11px 14px;font-weight:750}
 #game{display:none;flex-direction:column;width:100%;height:100%;min-height:0;gap:8px}
 .hud{display:flex;align-items:center;justify-content:center;gap:18px;height:48px;flex-shrink:0;font-weight:900}.team{font-size:12px;color:var(--muted);max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.score{font-size:25px;letter-spacing:.08em}.clock{font-variant-numeric:tabular-nums;color:var(--lime);font-size:17px;min-width:54px;text-align:center}
-#fieldWrap{flex:1;min-height:0;display:grid;place-items:center;position:relative}canvas{display:block;max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;border-radius:12px}
+#fieldWrap{flex:1;min-height:0;display:grid;place-items:center;position:relative}canvas{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;border-radius:12px;aspect-ratio:8/5}
 #controls{height:108px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;flex-shrink:0;max-width:800px;width:100%;margin:auto}
 .pad{width:92px;height:92px;border-radius:50%;border:1px solid #ffffff38;background:#ffffff12;position:relative;touch-action:none}
 .stick{width:40px;height:40px;border-radius:50%;background:#c9ff54;box-shadow:0 4px 15px #0008;position:absolute;left:26px;top:26px;pointer-events:none}
-.kick{width:82px;height:82px;border-radius:50%;background:linear-gradient(145deg,#ffdf67,#ff9b32);border:0;color:#402300;font-weight:1000;font-size:14px;box-shadow:0 6px 0 #a95b1c;touch-action:none}
+.actions{display:flex;align-items:center;gap:12px}.kick,.pass{width:76px;height:76px;border-radius:50%;border:0;font-weight:1000;font-size:13px;touch-action:none}.kick{background:linear-gradient(145deg,#ffdf67,#ff9b32);color:#402300;box-shadow:0 6px 0 #a95b1c}.pass{background:linear-gradient(145deg,#7dd8ff,#2585d0);color:#06243a;box-shadow:0 6px 0 #15558a}
 .hint{font-size:10px;color:#91aa9e;text-align:center;margin-top:5px}
 #pause{position:absolute;right:8px;top:8px;z-index:3}
 .overlay{position:absolute;inset:0;background:#06140fdd;display:none;place-items:center;z-index:5;padding:18px}
 .overlay .panel{max-width:420px;text-align:center}
-@media (orientation:landscape){header{height:48px}#controls{height:88px}.pad{width:76px;height:76px}.stick{left:18px;top:18px}.kick{width:70px;height:70px}.hud{height:38px}}
+@media (orientation:landscape){header{height:38px}#controls{height:76px}.pad{width:70px;height:70px}.stick{left:15px;top:15px}.kick,.pass{width:64px;height:64px}.hud{height:34px}}\n#rotate{display:none;position:fixed;inset:0;background:#06140f;z-index:20;align-items:center;justify-content:center;text-align:center;padding:30px;font-weight:900;font-size:22px}\n@media (orientation:portrait){body.playing #rotate{display:flex}body.playing #game{visibility:hidden}}
 @media(max-width:480px){header{height:50px}.topnote{font-size:9px}.panel{padding:18px}.grid{gap:9px}.team{font-size:10px}}
 </style>
 </head>
-<body><div id="app">
+<body><div id="rotate">↻<br>VIRE O CELULAR NA HORIZONTAL<br><small style="font-size:13px;color:#9ab4a9">O campo foi feito para jogar deitado</small></div><div id="app">
 <header><div class="brand">FUTEBOL <b>MALUCO</b></div><div class="topnote">ARCADE FOOTBALL · 2026</div></header>
 <main id="menu"><section class="panel">
 <div class="topnote">ENTRE EM CAMPO</div><h1>JOGO<br><span>DOIDO.</span></h1><p class="sub">Futebol arcade, jogadas rápidas e caos total. Escolha seu time e encare a máquina.</p>
@@ -49,7 +49,7 @@ select{width:100%;background:#071b17;color:white;border:1px solid #ffffff25;bord
 <div id="fieldWrap"><button class="secondary" id="pause">Ⅱ</button><canvas id="pitch" width="960" height="600"></canvas>
 <div class="overlay" id="result"><section class="panel"><div class="topnote">FIM DE JOGO</div><h1 id="resultTitle">VITÓRIA!</h1><p class="sub" id="resultText"></p><button class="primary" id="again">JOGAR NOVAMENTE</button><button class="secondary" id="back" style="width:100%;margin-top:10px">VOLTAR AO MENU</button></section></div>
 <div class="overlay" id="pauseLayer"><section class="panel"><h1>PAUSADO</h1><button class="primary" id="resume">CONTINUAR</button><button class="secondary" id="quit" style="width:100%;margin-top:10px">SAIR DA PARTIDA</button></section></div></div>
-<div id="controls"><div><div class="pad" id="pad"><div class="stick" id="stick"></div></div><div class="hint">MOVER</div></div><div><button class="kick" id="kick">CHUTE<br>⚽</button><div class="hint">CHUTAR</div></div></div>
+<div id="controls"><div><div class="pad" id="pad"><div class="stick" id="stick"></div></div><div class="hint">MOVER</div></div><div class="actions"><div><button class="pass" id="pass">PASSE<br>↗</button><div class="hint">TOCAR</div></div><div><button class="kick" id="kick">CHUTE<br>⚽</button><div class="hint">FINALIZAR</div></div></div></div>
 </section></div>
 <script>
 (()=>{
@@ -60,7 +60,7 @@ let state=null,raf=0,last=0,keys={},stick={x:0,y:0},pointer=false,audio=null;
 const W=960,H=600,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a);
 function sound(freq=440,d=.09,type='sine'){try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(.07,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
 function player(x,y,side,i){return{x,y,vx:0,vy:0,side,i,r:15,number:i+1,stun:0}}
-function startGame(){let n=+$('count').value,home=$('home').value,away=$('away').value;state={home,away,n,colors:[teams[home],teams[away]],players:[[],[]],ball:{x:W/2,y:H/2,vx:0,vy:0,r:10,owner:null},score:[0,0],time:120,over:false,paused:false,golden:false,chaos:0,chaosType:'',orbs:[],lastShot:0,controlled:0,goalFlash:0,difficulty:+$('difficulty').value};
+function startGame(){document.body.classList.add('playing');try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(e){}let n=+$('count').value,home=$('home').value,away=$('away').value;state={home,away,n,colors:[teams[home],teams[away]],players:[[],[]],ball:{x:W/2,y:H/2,vx:0,vy:0,r:10,owner:null},score:[0,0],time:120,over:false,paused:false,golden:false,chaos:0,chaosType:'',orbs:[],lastShot:0,controlled:0,goalFlash:0,difficulty:+$('difficulty').value};
 for(let s=0;s<2;s++)for(let i=0;i<n;i++){let x=s===0?170+i*38:W-170-i*38,y=H/2+(i-(n-1)/2)*75;state.players[s].push(player(x,y,s,i))}
 $('hn').textContent=abbr[home];$('an').textContent=abbr[away];$('hs').textContent='0';$('as').textContent='0';$('clock').textContent='02:00';$('menu').style.display='none';$('game').style.display='flex';$('result').style.display='none';$('pauseLayer').style.display='none';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
 function nearest(side,x,y){let list=state.players[side],best=0,dist=1e9;list.forEach((p,i)=>{let d=(p.x-x)**2+(p.y-y)**2;if(d<dist){dist=d;best=i}});return best}
@@ -79,7 +79,7 @@ function update(dt){
   let mx=stick.x+(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);
   let my=stick.y+(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);
   let mag=Math.hypot(mx,my);if(mag>1){mx/=mag;my/=mag;}
-  human.vx=mx*285;human.vy=my*285;
+  human.vx=mx*365;human.vy=my*365;
   human.x=clamp(human.x+human.vx*dt,96,864);human.y=clamp(human.y+human.vy*dt,106,494);
 
   // Companheiros acompanham a jogada em vez de ficarem parados.
@@ -112,9 +112,9 @@ function update(dt){
       sound(260,.05,'square');
     }
   }else{
-    let best=null,bestDist=48;
+    let best=null,bestDist=58;const controlled=s.players[0][s.controlled],humanDist=Math.hypot(controlled.x-b.x,controlled.y-b.y);if(humanDist<72){best={side:0,i:s.controlled};bestDist=humanDist;}
     for(let side=0;side<2;side++)for(let i=0;i<s.n;i++){
-      const p=s.players[side][i],d=Math.hypot(p.x-b.x,p.y-b.y);
+      if(side===0&&i===s.controlled)continue;const p=s.players[side][i],d=Math.hypot(p.x-b.x,p.y-b.y);
       if(d<bestDist){bestDist=d;best={side,i};}
     }
     if(best){b.owner=best;if(best.side===0)s.controlled=best.i;}
@@ -145,10 +145,11 @@ function update(dt){
 function sideDist(x,y){return Math.abs(x-y)}
 function shoot(side,p){
   const b=state.ball;if(!b.owner||b.owner.side!==side)return;
-  const dir=side===0?1:-1,aimY=clamp(H/2+(H/2-p.y)*.18,H/2-35,H/2+35);
-  b.owner=null;b.x=p.x+dir*22;b.y=p.y+2;
-  b.vx=dir*(state.chaos>0&&state.chaosType==='BOLA TURBO'?820:720);
-  b.vy=clamp((aimY-b.y)*1.25,-145,145);sound(180,.13,'triangle');
+  const dir=side===0?1:-1;
+  b.owner=null;b.x=p.x+dir*22;b.y=p.y;
+  const speed=state.chaos>0&&state.chaosType==='BOLA TURBO'?900:820;
+  const flight=Math.max(.18,Math.abs((dir===1?880:80)-b.x)/speed);
+  b.vx=dir*speed;b.vy=clamp((H/2-b.y)/flight,-190,190);sound(180,.13,'triangle');
 }
 function goal(side){
   const s=state;s.score[side]++;s.goalFlash=1;
@@ -267,8 +268,8 @@ function draw(){
   if(s.chaos>0){ctx.fillStyle='#fff';ctx.font='bold 19px system-ui';ctx.textAlign='center';ctx.fillText('⚡ '+s.chaosType+' · '+Math.ceil(s.chaos)+'s',W/2,112)}
 }
 function loop(t){let dt=Math.min(.033,(t-last)/1000||0);last=t;update(dt);draw();if(state&&!state.over)raf=requestAnimationFrame(loop)}
-$('start').onclick=startGame;$('again').onclick=startGame;$('back').onclick=()=>{$('game').style.display='none';$('menu').style.display='grid';state=null;cancelAnimationFrame(raf)};$('pause').onclick=()=>{if(!state)return;state.paused=true;$('pauseLayer').style.display='grid'};$('resume').onclick=()=>{state.paused=false;$('pauseLayer').style.display='none';last=performance.now();raf=requestAnimationFrame(loop)};$('quit').onclick=()=>{$('pauseLayer').style.display='none';$('back').click()};
-$('kick').addEventListener('pointerdown',e=>{e.preventDefault();if(!state)return;shoot(0,state.players[0][state.controlled]);});
+$('start').onclick=startGame;$('again').onclick=startGame;$('back').onclick=()=>{document.body.classList.remove('playing');try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock()}catch(e){}$('game').style.display='none';$('menu').style.display='grid';state=null;cancelAnimationFrame(raf)};$('pause').onclick=()=>{if(!state)return;state.paused=true;$('pauseLayer').style.display='grid'};$('resume').onclick=()=>{state.paused=false;$('pauseLayer').style.display='none';last=performance.now();raf=requestAnimationFrame(loop)};$('quit').onclick=()=>{$('pauseLayer').style.display='none';$('back').click()};
+$('kick').addEventListener('pointerdown',e=>{e.preventDefault();if(!state)return;let p=state.players[0][state.controlled],b=state.ball;if(!b.owner&&Math.hypot(p.x-b.x,p.y-b.y)<82)b.owner={side:0,i:state.controlled};shoot(0,p);});\nfunction passBall(){if(!state||state.over||state.paused)return;const s=state,b=s.ball,p=s.players[0][s.controlled];if(!b.owner||b.owner.side!==0){if(Math.hypot(p.x-b.x,p.y-b.y)<82)b.owner={side:0,i:s.controlled};else return;}let mate=null,best=-1;for(let i=0;i<s.n;i++){if(i===s.controlled)continue;const q=s.players[0][i],forward=q.x-p.x,dist=Math.hypot(q.x-p.x,q.y-p.y),score=forward*1.5-dist*.25;if(score>best){best=score;mate=q;}}if(!mate){shoot(0,p);return;}const dx=mate.x-p.x,dy=mate.y-p.y,d=Math.hypot(dx,dy)||1;b.owner=null;b.x=p.x+18;b.y=p.y;b.vx=dx/d*520;b.vy=dy/d*520;sound(420,.08,'triangle');}\n$('pass').addEventListener('pointerdown',e=>{e.preventDefault();passBall()});
 $('pad').addEventListener('pointerdown',e=>{pointer=true;$('pad').setPointerCapture(e.pointerId);padMove(e)});$('pad').addEventListener('pointermove',e=>{if(pointer)padMove(e)});function padMove(e){let r=$('pad').getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=Math.hypot(dx,dy),max=r.width*.34;if(m>max){dx=dx/m*max;dy=dy/m*max}stick={x:dx/max,y:dy/max};$('stick').style.transform='translate('+dx+'px,'+dy+'px)'}function padEnd(){pointer=false;stick={x:0,y:0};$('stick').style.transform=''}
 $('pad').addEventListener('pointerup',padEnd);$('pad').addEventListener('pointercancel',padEnd);
 window.addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '){e.preventDefault();if(state){let p=state.players[0][state.controlled];shoot(0,p)}}});window.addEventListener('keyup',e=>keys[e.key]=false);
