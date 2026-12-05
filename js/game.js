@@ -78,7 +78,7 @@ export class FootballGame{
   this.ballModel=this.make3DBall();this.dynamicGroup.add(this.ballModel);
   this.extraBallModel=this.make3DBall(.72);this.dynamicGroup.add(this.extraBallModel);this.extraBallModel.visible=false;
   this.orbModels=this.s.orbs.map(o=>this.make3DOrb(o));this.orbModels.forEach(o=>this.dynamicGroup.add(o.group));
-  this.camera3D.position.set(0,560,790);this.camera3D.lookAt(0,0,0);
+  this.camera3D.position.set(0,430,520);this.camera3D.lookAt(0,0,0);
  }
  make3DPlayer(p){
   const T=THREE,group=new T.Group(),team=this.s.teams[p.side],shirt=new T.MeshStandardMaterial({color:team.shirt,roughness:.55}),trim=new T.MeshStandardMaterial({color:team.trim,roughness:.55}),shorts=new T.MeshStandardMaterial({color:team.shorts||0x202020}),skin=new T.MeshStandardMaterial({color:0xb98261}),hair=new T.MeshStandardMaterial({color:p.i%2?0x30251e:0x171412}),shoe=new T.MeshStandardMaterial({color:0x101719});
@@ -121,7 +121,7 @@ export class FootballGame{
   if(s.extraBall){this.extraBallModel.visible=true;this.extraBallModel.position.set(s.extraBall.x-460,9,s.extraBall.y-320)}else this.extraBallModel.visible=false;
   while(this.orbModels.length<s.orbs.length){const o=s.orbs[this.orbModels.length],m=this.make3DOrb(o);this.orbModels.push(m);this.dynamicGroup.add(m.group)}
   this.orbModels.forEach((m,i)=>{const o=s.orbs[i];m.group.visible=!!o;if(o){m.group.position.set(o.x-460,17+Math.sin(o.phase)*3,o.y-320);m.group.rotation.y+=.035}});
-  const targetX=focusX,targetZ=focusZ,baseHeight=cam.mode==="full"?650:590/zoom,back=cam.mode==="full"?930:850/zoom;
+  const targetX=focusX,targetZ=focusZ,baseHeight=cam.mode==="full"?500:430/zoom,back=cam.mode==="full"?620:520/zoom;
   const desired=new T.Vector3(targetX,baseHeight,targetZ+back);this.camera3D.position.lerp(desired,.10);this.camera3D.lookAt(targetX,0,targetZ);
   this.goalGroups.forEach((g,i)=>{g.position.z=this.goalCenter()-320});
   if(s.chaos?.name==="CAMPO DE GELO"){this.scene.fog.color.setHex(0x9bcbd4)}else this.scene.fog.color.setHex(0x07130f);
