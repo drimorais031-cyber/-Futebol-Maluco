@@ -3,7 +3,7 @@ import {GAME} from "./config.js";
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),rand=(a,b)=>a+Math.random()*(b-a);
 const EVENTS=["BOLA GIGANTE","DUAS BOLAS","GOL MÓVEL","CAMPO DE GELO","VENTANIA","CHUTE CANHÃO","BOLA TURBO","GRAVIDADE LUNAR"];
 export class FootballGame{
- constructor(canvas,{audio,onHud,onEvent,onEnd}={}){this.canvas=canvas;this.audio=audio;this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:"high-performance"});this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.scene=null;this.camera3D=new THREE.PerspectiveCamera(43,1,1,2600);this.playerModels=[[],[]];this.orbModels=[];this.dynamicGroup=null;this.resizeObserver=new ResizeObserver(()=>this.resize3D());this.resizeObserver.observe(canvas.parentElement);this.onHud=onHud||(()=>{});this.onEvent=onEvent||(()=>{});this.onEnd=onEnd||(()=>{});this.W=GAME.width;this.H=GAME.height;this.camera={x:this.W/2,y:this.H/2,zoom:1,targetZoom:1,mode:"dynamic"};this.shake=0;this.keys={};this.stick={x:0,y:0};this.kickBuffer=0;this.running=false;this.paused=false;this.last=0;this.raf=0;this.fans=Array.from({length:500},(_,i)=>({x:rand(8,this.W-8),y:i<250?rand(7,70):rand(570,633),r:rand(1.5,3),phase:rand(0,6.28),side:i<250?0:1}));this.boundKey=e=>{this.keys[e.key.toLowerCase()]=true;if(e.code==="Space"){e.preventDefault();this.kickBuffer=.45}};this.boundUp=e=>{this.keys[e.key.toLowerCase()]=false}}
+ constructor(canvas,{audio,onHud,onEvent,onEnd}={}){this.canvas=canvas;this.audio=audio;this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:"high-performance"});this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.scene=null;this.camera3D=new THREE.PerspectiveCamera(43,1,1,2600);this.playerModels=[[],[]];this.orbModels=[];this.dynamicGroup=null;this.resizeObserver=typeof ResizeObserver!=="undefined"?new ResizeObserver(()=>this.resize3D()):null;this.resizeObserver?.observe(canvas.parentElement);this.onHud=onHud||(()=>{});this.onEvent=onEvent||(()=>{});this.onEnd=onEnd||(()=>{});this.W=GAME.width;this.H=GAME.height;this.camera={x:this.W/2,y:this.H/2,zoom:1,targetZoom:1,mode:"dynamic"};this.shake=0;this.keys={};this.stick={x:0,y:0};this.kickBuffer=0;this.running=false;this.paused=false;this.last=0;this.raf=0;this.fans=Array.from({length:500},(_,i)=>({x:rand(8,this.W-8),y:i<250?rand(7,70):rand(570,633),r:rand(1.5,3),phase:rand(0,6.28),side:i<250?0:1}));this.boundKey=e=>{this.keys[e.key.toLowerCase()]=true;if(e.code==="Space"){e.preventDefault();this.kickBuffer=.45}};this.boundUp=e=>{this.keys[e.key.toLowerCase()]=false}}
  start({home,away,count,difficulty}){this.stop();this.s={home,away,count,difficulty,teams:[home,away],players:[[],[]],ball:{x:460,y:320,vx:0,vy:0,r:9,owner:{side:0,i:0},z:0,vz:0},extraBall:null,score:[0,0],time:120,golden:false,over:false,chaos:null,nextChaos:18,orbTimer:5,orbs:[],controlled:0,goalMove:0,goalShield:[0,0],flash:0,wind:1,ice:0};for(let side=0;side<2;side++)for(let i=0;i<count;i++){const x=side===0?190+i*28:730-i*28,y=320+(i-(count-1)/2)*82;this.s.players[side].push(this.makePlayer(x,y,side,i))}this.running=true;this.paused=false;this.last=performance.now();window.addEventListener("keydown",this.boundKey);window.addEventListener("keyup",this.boundUp);this.audio?.matchMusic();this.build3D();this.resize3D();this.raf=requestAnimationFrame(t=>this.loop(t))}
  makePlayer(x,y,side,i){return{x,y,vx:0,vy:0,side,i,number:i+1,phase:rand(0,6.28),boost:0,shield:0}}
  stop(){cancelAnimationFrame(this.raf);this.running=false;window.removeEventListener("keydown",this.boundKey);window.removeEventListener("keyup",this.boundUp)}
@@ -93,6 +93,26 @@ export class FootballGame{
  }
  make3DBall(scale=1){const T=THREE,g=new T.Group(),white=new T.MeshStandardMaterial({color:0xf4f4ee,roughness:.42}),black=new T.MeshStandardMaterial({color:0x202725,roughness:.6});const core=new T.Mesh(new T.SphereGeometry(9*scale,24,18),white);core.castShadow=true;g.add(core);for(let i=0;i<5;i++){const a=i*Math.PI*2/5,patch=new T.Mesh(new T.SphereGeometry(2.5*scale,8,6),black);patch.position.set(Math.cos(a)*6*scale,Math.sin(a)*3*scale,Math.sin(a)*6*scale);g.add(patch)}return g}
  make3DOrb(o){const T=THREE,g=new T.Group(),gem=new T.Mesh(new T.IcosahedronGeometry(10,1),new T.MeshStandardMaterial({color:o.type==="VELOCIDADE"?0x72e9ff:o.type==="ESCUDO"?0x74ff83:0xffc94a,emissive:0x443300,metalness:.3,roughness:.25}));gem.castShadow=true;g.add(gem);const ring=new T.Mesh(new T.TorusGeometry(15,1.5,8,24),new T.MeshBasicMaterial({color:0xffe16b}));ring.rotation.x=Math.PI/2;g.add(ring);return{group:g,gem}}
+ updateCamera(dt){
+  const s=this.s,cam=this.camera,b=s.ball;
+  if(!s||!b)return;
+  if(cam.mode==="full"){
+   cam.targetZoom=.86;
+   const a=1-Math.exp(-dt*2.8);
+   cam.x+=(460-cam.x)*a;cam.y+=(320-cam.y)*a;cam.zoom+=(cam.targetZoom-cam.zoom)*a;
+   return;
+  }
+  const p=s.players[0][s.controlled]||s.players[0][0];
+  const contested=s.players[1].some(q=>Math.hypot(q.x-b.x,q.y-b.y)<95);
+  const focusX=contested?(p.x*.48+b.x*.52):(p.x*.62+b.x*.38);
+  const focusY=contested?(p.y*.48+b.y*.52):(p.y*.62+b.y*.38);
+  const attacking=Math.abs(b.x-460)>245;
+  cam.targetZoom=attacking?1.08:contested?1.0:.92;
+  const lookX=(b.x-p.x)*.16,lookY=(b.y-p.y)*.12;
+  const a=1-Math.exp(-dt*3.4);
+  const tx=clamp(focusX+lookX,80,840),ty=clamp(focusY+lookY,95,545);
+  cam.x+=(tx-cam.x)*a;cam.y+=(ty-cam.y)*a;cam.zoom+=(cam.targetZoom-cam.zoom)*(1-Math.exp(-dt*2.4));
+ }
  resize3D(){if(!this.renderer||!this.canvas.parentElement)return;const rect=this.canvas.getBoundingClientRect(),w=Math.max(1,Math.floor(rect.width)),h=Math.max(1,Math.floor(rect.height));this.renderer.setSize(w,h,false);this.camera3D.aspect=w/h;this.camera3D.updateProjectionMatrix()}
  draw(){
   if(!this.scene||!this.s)return;const T=THREE,s=this.s,cam=this.camera,focusX=cam.x-460,focusZ=cam.y-320,zoom=cam.zoom||1;
