@@ -85,7 +85,7 @@ export class FootballGame{
   const sphere=(r,m,x,y,z)=>{const o=new T.Mesh(new T.SphereGeometry(r,12,10),m);o.position.set(x,y,z);o.castShadow=true;group.add(o);return o};
   const cylinder=(r1,r2,len,m,x,y,z)=>{const o=new T.Mesh(new T.CylinderGeometry(r1,r2,len,9),m);o.position.set(x,y,z);o.castShadow=true;group.add(o);return o};
   const shadow=new T.Mesh(new T.CircleGeometry(15,18),new T.MeshBasicMaterial({color:0x001006,transparent:true,opacity:.32}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.5;group.add(shadow);
-  const torso=new T.Mesh(new T.CapsuleGeometry(8,11,3,8),shirt);torso.position.y=22;torso.castShadow=true;group.add(torso);
+  const torso=new T.Mesh(new T.CylinderGeometry(7.5,8,11,12),shirt);torso.position.y=22;torso.castShadow=true;group.add(torso);sphere(7.5,shirt,0,16.5,0);sphere(7.5,shirt,0,27.5,0);
   cylinder(7,7,7,shorts,0,12,0);sphere(5,skin,0,34,0);sphere(5.2,hair,0,36,-1.5);
   const arms=[];for(const sign of [-1,1]){const arm=cylinder(2.2,2.6,13,skin,sign*10,23,0);arm.rotation.z=sign*.22;arms.push(arm)}
   const legs=[];for(const sign of [-1,1]){const leg=cylinder(2.8,2.2,12,skin,sign*4,6,0);legs.push(leg);const boot=new T.Mesh(new T.BoxGeometry(5,3,8),shoe);boot.position.set(sign*4,1,3);boot.castShadow=true;group.add(boot)}
