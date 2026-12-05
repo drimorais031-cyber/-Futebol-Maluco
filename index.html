@@ -113,7 +113,8 @@ function update(dt){
       if(enemySide===0)s.controlled=enemyIndex;
       sound(260,.05,'square');
     }
-  }else{
+  }else if(Math.hypot(b.vx,b.vy)<220){
+    // Só domina a bola quando ela está realmente alcançável; não interrompe chutes e passes rápidos.
     let best=null,bestDist=58;const controlled=s.players[0][s.controlled],humanDist=Math.hypot(controlled.x-b.x,controlled.y-b.y);if(humanDist<72){best={side:0,i:s.controlled};bestDist=humanDist;}
     for(let side=0;side<2;side++)for(let i=0;i<s.n;i++){
       if(side===0&&i===s.controlled)continue;const p=s.players[side][i],d=Math.hypot(p.x-b.x,p.y-b.y);
