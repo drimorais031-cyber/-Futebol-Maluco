@@ -114,8 +114,10 @@ function update(dt){
   let mx=stick.x+(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);
   let my=stick.y+(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);
   let mag=Math.hypot(mx,my);if(mag>1){mx/=mag;my/=mag;}
-  human.vx=mx*365;human.vy=my*365;
+  const boost=s.chaos>0&&s.chaosType==='BOLA TURBO'?1.28:1;
+  human.vx=mx*365*boost;human.vy=my*365*boost;
   human.x=clamp(human.x+human.vx*dt,96,864);human.y=clamp(human.y+human.vy*dt,106,494);
+  if(s.chaos>0&&s.chaosType==='VENTANIA'){human.x=clamp(human.x+s.windDir*68*dt,96,864);human.y=clamp(human.y+Math.sin(performance.now()/260)*28*dt,106,494);}
 
   // Companheiros acompanham a jogada em vez de ficarem parados.
   for(let i=0;i<s.n;i++){
@@ -299,6 +301,7 @@ function draw(){
   for(let i=0;i<8;i++){let x=112+i*105;ctx.fillStyle=i%2?'#172a31':'#253b36';ctx.fillRect(x,fy-13,86,9);ctx.fillStyle=i%2?'#c9ff54':'#f4f4ed';ctx.font='bold 7px system-ui';ctx.textAlign='center';ctx.fillText(i%2?'MALUCO':'JOGA LIMPO',x+43,fy-8)}
   // Jogadores com anatomia, uniforme e animação de corrida.
   for(let side=0;side<2;side++)for(const p of s.players[side])drawPlayer(p,side);
+  if(s.chaos>0&&s.chaosType==='VENTANIA'){ctx.save();ctx.strokeStyle='#bdeeffaa';ctx.lineWidth=3;for(let k=0;k<13;k++){let yy=115+k*29,xx=((performance.now()*.32+k*91)%(W-180))+90;ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx+s.windDir*42,yy-5);ctx.stroke();}ctx.restore();}
   // Orbes.
   for(const o of s.orbs){ctx.fillStyle='#ffe16b';ctx.shadowColor='#ffe16b';ctx.shadowBlur=18;ctx.beginPath();ctx.arc(o.x,o.y,10,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#644300';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillText('⚡',o.x,o.y+4)}
   // Bola com gomos, brilho e sombra.
