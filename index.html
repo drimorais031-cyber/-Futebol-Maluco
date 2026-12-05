@@ -1,325 +1,41 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#071b17"><meta name="description" content="Futebol Maluco: partidas arcade de 1x1 a 5x5.">
-<link rel="manifest" href="manifest.json"><title>Futebol Maluco</title>
-<style>
-:root{--bg:#071b17;--panel:#102a24;--lime:#c9ff54;--muted:#9ab4a9;--red:#ff535d;--blue:#53b9ff}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#f4fff8;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:none}
-button,select{font:inherit}#app{height:100dvh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% -20%,#1b4a39 0,#071b17 65%)}
-header{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid #ffffff18;flex-shrink:0}
-.brand{font-weight:1000;letter-spacing:.06em;font-size:20px}.brand b{color:var(--lime)}.topnote{font-size:11px;color:var(--muted);letter-spacing:.16em}
-main{flex:1;min-height:0;display:grid;place-items:center;padding:12px}
-.panel{width:min(620px,100%);background:linear-gradient(145deg,#14372e,#0b211c);border:1px solid #ffffff20;border-radius:22px;padding:22px;box-shadow:0 20px 70px #0008}
-h1{font-size:clamp(34px,8vw,58px);line-height:.92;margin:8px 0 10px;letter-spacing:-.06em}h1 span{color:var(--lime)}.sub{color:var(--muted);font-size:14px;line-height:1.5}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}.field{display:flex;flex-direction:column;gap:7px;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-select{width:100%;background:#071b17;color:white;border:1px solid #ffffff25;border-radius:12px;padding:13px;outline:none}
-.primary{border:0;background:var(--lime);color:#102018;border-radius:14px;padding:15px 20px;font-weight:1000;width:100%;font-size:16px;box-shadow:0 7px 0 #7ca72c;cursor:pointer}.primary:active{transform:translateY(3px);box-shadow:0 4px 0 #7ca72c}
-.secondary{background:#ffffff12;color:#eaffef;border:1px solid #ffffff22;border-radius:12px;padding:11px 14px;font-weight:750}
-#game{display:none;flex-direction:column;width:100%;height:100%;min-height:0;gap:8px}
-.hud{display:flex;align-items:center;justify-content:center;gap:18px;height:48px;flex-shrink:0;font-weight:900}.team{font-size:12px;color:var(--muted);max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.score{font-size:25px;letter-spacing:.08em}.clock{font-variant-numeric:tabular-nums;color:var(--lime);font-size:17px;min-width:54px;text-align:center}
-#fieldWrap{flex:1;min-height:0;display:grid;place-items:center;position:relative}canvas{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;border-radius:12px;aspect-ratio:8/5}
-#controls{height:108px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;flex-shrink:0;max-width:800px;width:100%;margin:auto}
-.pad{width:92px;height:92px;border-radius:50%;border:1px solid #ffffff38;background:#ffffff12;position:relative;touch-action:none}
-.stick{width:40px;height:40px;border-radius:50%;background:#c9ff54;box-shadow:0 4px 15px #0008;position:absolute;left:26px;top:26px;pointer-events:none}
-.actions{display:flex;align-items:center;gap:12px}.kick,.pass{width:76px;height:76px;border-radius:50%;border:0;font-weight:1000;font-size:13px;touch-action:none}.kick{background:linear-gradient(145deg,#ffdf67,#ff9b32);color:#402300;box-shadow:0 6px 0 #a95b1c}.pass{background:linear-gradient(145deg,#7dd8ff,#2585d0);color:#06243a;box-shadow:0 6px 0 #15558a}
-.hint{font-size:10px;color:#91aa9e;text-align:center;margin-top:5px}
-#pause{position:absolute;right:8px;top:8px;z-index:3}
-.overlay{position:absolute;inset:0;background:#06140fdd;display:none;place-items:center;z-index:5;padding:18px}
-.overlay .panel{max-width:420px;text-align:center}
-@media (orientation:landscape){header{height:38px}#controls{height:76px}.pad{width:70px;height:70px}.stick{left:15px;top:15px}.kick,.pass{width:64px;height:64px}.hud{height:34px}}
-#rotate{display:none;position:fixed;inset:0;background:#06140f;z-index:20;align-items:center;justify-content:center;text-align:center;padding:30px;font-weight:900;font-size:22px}
-@media (orientation:portrait){body.playing #rotate{display:flex}body.playing #game{visibility:hidden}}
-@media(max-width:480px){header{height:50px}.topnote{font-size:9px}.panel{padding:18px}.grid{gap:9px}.team{font-size:10px}}
-
-/* Ajuste de tela para celulares: campo em tela cheia e comandos sobrepostos. */
-#menu{overflow-y:auto;overscroll-behavior:contain}
-body.playing #app{height:100dvh;min-height:0}
-body.playing #app>header{display:none}
-body.playing #game{display:block!important;position:fixed;inset:0;width:100vw;height:100dvh;height:100svh;z-index:10;overflow:hidden;background:#071b17;gap:0}
-body.playing .hud{position:absolute;z-index:3;top:env(safe-area-inset-top,4px);left:50%;transform:translateX(-50%);height:clamp(28px,7vh,42px);width:max-content;max-width:75vw;gap:clamp(7px,2vw,18px);padding:2px 12px;border-radius:0 0 12px 12px;background:#06140fc9}
-body.playing .team{font-size:clamp(9px,2.2vw,12px)}
-body.playing .score{font-size:clamp(18px,5vw,25px)}
-body.playing .clock{font-size:clamp(12px,3vw,17px);min-width:45px}
-body.playing #fieldWrap{position:absolute;inset:0;width:100%;height:100%;display:grid;place-items:center;overflow:hidden}
-body.playing canvas{position:relative;inset:auto;width:min(100vw,166.6667vh);height:min(100vh,60vw);max-width:none;max-height:none;aspect-ratio:8/5;object-fit:contain;border-radius:0}
-body.playing #pause{position:absolute;z-index:5;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));padding:7px 11px}
-body.playing #controls{position:absolute;z-index:4;left:0;right:0;bottom:max(8px,env(safe-area-inset-bottom));height:auto;width:100%;max-width:none;margin:0;padding:0 clamp(12px,4vw,34px);align-items:flex-end;pointer-events:none}
-body.playing #controls>div,.actions,.actions>div{pointer-events:auto}
-body.playing .pad{width:clamp(62px,17vw,88px);height:clamp(62px,17vw,88px);background:#071b17a8}
-body.playing .stick{width:38%;height:38%;left:31%;top:31%}
-body.playing .actions{gap:clamp(8px,2vw,16px)}
-body.playing .kick,body.playing .pass{width:clamp(54px,14vw,76px);height:clamp(54px,14vw,76px);font-size:clamp(10px,2.4vw,13px);opacity:.94}
-body.playing .hint{font-size:9px;text-shadow:0 1px 3px #000}
-body.playing .overlay{position:absolute;inset:0;z-index:8}
-@media (orientation:portrait){body.playing #rotate{display:flex}body.playing #game{visibility:hidden}}
-@media (max-height:380px) and (orientation:landscape){
- body.playing .hud{height:26px}
- body.playing #controls{bottom:4px}
- body.playing .pad{width:56px;height:56px}
- body.playing .kick,body.playing .pass{width:50px;height:50px}
- body.playing .hint{display:none}
-}
-</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#071b17">
+<meta name="description" content="Futebol Maluco: futebol arcade brasileiro de 1x1 a 5x5.">
+<link rel="manifest" href="./manifest.json">
+<link rel="stylesheet" href="./css/style.css">
+<title>Futebol Maluco</title>
 </head>
-<body><div id="rotate">↻<br>VIRE O CELULAR NA HORIZONTAL<br><small style="font-size:13px;color:#9ab4a9">O campo foi feito para jogar deitado</small></div><div id="app">
-<header><div class="brand">FUTEBOL <b>MALUCO</b></div><div class="topnote">ARCADE FOOTBALL · 2026</div></header>
-<main id="menu"><section class="panel">
-<div class="topnote">ENTRE EM CAMPO</div><h1>JOGO<br><span>DOIDO.</span></h1><p class="sub">Futebol arcade, jogadas rápidas e caos total. Escolha seu time e encare a máquina.</p>
-<div class="grid">
-<label class="field">Seu clube<select id="home"><option>Flamengo</option><option>Palmeiras</option><option>Corinthians</option><option>São Paulo</option><option>Santos</option><option>Grêmio</option><option>Internacional</option><option>Atlético Mineiro</option><option>Cruzeiro</option><option>Botafogo</option><option>Fluminense</option><option>Vasco</option></select></label>
-<label class="field">Adversário<select id="away"><option>Palmeiras</option><option>Flamengo</option><option>Corinthians</option><option>São Paulo</option><option>Santos</option><option>Grêmio</option><option>Internacional</option><option>Atlético Mineiro</option><option>Cruzeiro</option><option>Botafogo</option><option>Fluminense</option><option>Vasco</option></select></label>
-<label class="field">Jogadores por time<select id="count"><option value="1">1 x 1</option><option value="2">2 x 2</option><option value="3" selected>3 x 3</option><option value="4">4 x 4</option><option value="5">5 x 5</option></select></label>
-<label class="field">Dificuldade<select id="difficulty"><option value=".78">Fácil</option><option value="1" selected>Médio</option><option value="1.25">Difícil</option></select></label>
-</div><button class="primary" id="start">⚽ COMEÇAR PARTIDA</button>
-<p class="sub" style="font-size:11px;margin:15px 0 0">Celular: joystick à esquerda e chute à direita. Computador: WASD ou setas + Espaço.</p>
-</section></main>
-<section id="game">
-<div class="hud"><span class="team" id="hn">FLA</span><span class="score" id="hs">0</span><span class="clock" id="clock">02:00</span><span class="score" id="as">0</span><span class="team" id="an">PAL</span></div>
-<div id="fieldWrap"><button class="secondary" id="pause">Ⅱ</button><canvas id="pitch" width="960" height="600"></canvas>
-<div class="overlay" id="result"><section class="panel"><div class="topnote">FIM DE JOGO</div><h1 id="resultTitle">VITÓRIA!</h1><p class="sub" id="resultText"></p><button class="primary" id="again">JOGAR NOVAMENTE</button><button class="secondary" id="back" style="width:100%;margin-top:10px">VOLTAR AO MENU</button></section></div>
-<div class="overlay" id="pauseLayer"><section class="panel"><h1>PAUSADO</h1><button class="primary" id="resume">CONTINUAR</button><button class="secondary" id="quit" style="width:100%;margin-top:10px">SAIR DA PARTIDA</button></section></div></div>
-<div id="controls"><div><div class="pad" id="pad"><div class="stick" id="stick"></div></div><div class="hint">MOVER</div></div><div class="actions"><div><button class="pass" id="pass">PASSE<br>↗</button><div class="hint">TOCAR</div></div><div><button class="kick" id="kick">CHUTE<br>⚽</button><div class="hint">FINALIZAR</div></div></div></div>
-</section></div>
-<script>
-(()=>{
-const $=id=>document.getElementById(id), canvas=$('pitch'),ctx=canvas.getContext('2d');
-const teams={'Flamengo':['#d71920','#171717'],'Palmeiras':['#087c45','#f5f5f5'],'Corinthians':['#f5f5f5','#171717'],'São Paulo':['#f5f5f5','#d71920'],'Santos':['#f5f5f5','#171717'],'Grêmio':['#36a9e1','#171717'],'Internacional':['#d71920','#f5f5f5'],'Atlético Mineiro':['#171717','#f5f5f5'],'Cruzeiro':['#1766c2','#f5f5f5'],'Botafogo':['#171717','#f5f5f5'],'Fluminense':['#7a1838','#087c45'],'Vasco':['#171717','#f5f5f5']};
-const abbr={'Flamengo':'FLA','Palmeiras':'PAL','Corinthians':'COR','São Paulo':'SAO','Santos':'SAN','Grêmio':'GRE','Internacional':'INT','Atlético Mineiro':'CAM','Cruzeiro':'CRU','Botafogo':'BOT','Fluminense':'FLU','Vasco':'VAS'};
-let state=null,raf=0,last=0,keys={},stick={x:0,y:0},pointer=false,audio=null;
-const W=960,H=600,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a);
-function sound(freq=440,d=.09,type='sine'){try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(.07,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
-function player(x,y,side,i){return{x,y,vx:0,vy:0,side,i,r:15,number:i+1,stun:0}}
-function startGame(){document.body.classList.add('playing');try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(e){}let n=+$('count').value,home=$('home').value,away=$('away').value;state={home,away,n,colors:[teams[home],teams[away]],players:[[],[]],ball:{x:W/2,y:H/2,vx:0,vy:0,r:10,owner:null},score:[0,0],time:120,over:false,paused:false,golden:false,chaos:0,chaosType:'',eventTimer:7,orbTimer:4,windDir:1,orbs:[],lastShot:0,controlled:0,goalFlash:0,difficulty:+$('difficulty').value};
-for(let s=0;s<2;s++)for(let i=0;i<n;i++){let x=s===0?170+i*38:W-170-i*38,y=H/2+(i-(n-1)/2)*75;state.players[s].push(player(x,y,s,i))}
-$('hn').textContent=abbr[home];$('an').textContent=abbr[away];$('hs').textContent='0';$('as').textContent='0';$('clock').textContent='02:00';$('menu').style.display='none';$('game').style.display='flex';$('result').style.display='none';$('pauseLayer').style.display='none';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
-function nearest(side,x,y){let list=state.players[side],best=0,dist=1e9;list.forEach((p,i)=>{let d=(p.x-x)**2+(p.y-y)**2;if(d<dist){dist=d;best=i}});return best}
-function movePlayer(p,tx,ty,speed,dt){let dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy)||1;let accel=Math.min(1,dt*7);p.vx+=(dx/d*speed-p.vx)*accel;p.vy+=(dy/d*speed-p.vy)*accel;p.x=clamp(p.x+p.vx*dt,96,864);p.y=clamp(p.y+p.vy*dt,106,494)}
-function update(dt){
-  if(!state||state.paused||state.over)return;
-  const s=state,b=s.ball;
-  s.time-=dt;
-  if(s.time<=0){s.time=0;if(s.score[0]===s.score[1])s.golden=true;else finish();}
-  if(s.golden&&s.score[0]!==s.score[1])finish();
-  // Eventos especiais frequentes e claramente visíveis.
-  if(s.chaos>0){s.chaos=Math.max(0,s.chaos-dt);if(s.chaos===0)s.chaosType='';}
-  s.eventTimer-=dt;
-  if(s.eventTimer<=0&&!s.chaos){s.chaosType=['BOLA TURBO','GRAVIDADE LUNAR','VENTANIA'][Math.floor(Math.random()*3)];s.chaos=9;s.eventTimer=19;s.windDir=Math.random()<.5?-1:1;sound(700,.2,'square');}
-  s.orbTimer-=dt;
-  if(s.orbTimer<=0&&s.orbs.length<3){s.orbs.push({x:rand(150,810),y:rand(125,475),t:14,type:['BOLA TURBO','GRAVIDADE LUNAR','VENTANIA'][Math.floor(Math.random()*3)],phase:0});s.orbTimer=7;}
-
-  // Controle responsivo do jogador principal.
-  let human=s.players[0][s.controlled];
-  let mx=stick.x+(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);
-  let my=stick.y+(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);
-  let mag=Math.hypot(mx,my);if(mag>1){mx/=mag;my/=mag;}
-  const boost=s.chaos>0&&s.chaosType==='BOLA TURBO'?1.28:1;
-  human.vx=mx*365*boost;human.vy=my*365*boost;
-  human.x=clamp(human.x+human.vx*dt,96,864);human.y=clamp(human.y+human.vy*dt,106,494);
-  if(s.chaos>0&&s.chaosType==='VENTANIA'){human.x=clamp(human.x+s.windDir*68*dt,96,864);human.y=clamp(human.y+Math.sin(performance.now()/260)*28*dt,106,494);}
-
-  // Companheiros acompanham a jogada em vez de ficarem parados.
-  for(let i=0;i<s.n;i++){
-    const p=s.players[0][i];if(i===s.controlled)continue;
-    const tx=b.owner&&b.owner.side===0?clamp(b.x-75-i*22,115,845):clamp(b.x-55-i*25,115,845);
-    const ty=clamp(b.y+(i%2?95:-95),120,480);
-    movePlayer(p,tx,ty,205,dt);
-  }
-  // Um rival pressiona a bola; os outros dão cobertura.
-  const rivalChaser=nearest(1,b.x,b.y);
-  for(let i=0;i<s.n;i++){
-    const p=s.players[1][i];let tx,ty;
-    if(b.owner&&b.owner.side===1&&b.owner.i===i){tx=clamp(p.x-120,100,850);ty=clamp(H/2+(H/2-p.y)*.15,110,490);}
-    else if(i===rivalChaser){tx=b.x-18;ty=b.y;}
-    else{tx=clamp(b.x+85+i*24,110,850);ty=clamp(b.y+(i%2?100:-100),115,485);}
-    movePlayer(p,tx,ty,195*s.difficulty,dt);
-  }
-
-  // Posse acompanha o jogador. A bola solta é dominada pelo atleta mais próximo.
-  if(b.owner){
-    const p=s.players[b.owner.side][b.owner.i],dir=b.owner.side===0?1:-1;
-    b.x+=(p.x+dir*18-b.x)*Math.min(1,dt*20);
-    b.y+=(p.y+3-b.y)*Math.min(1,dt*20);
-    b.vx=p.vx;b.vy=p.vy;
-    const enemySide=1-b.owner.side,enemyIndex=nearest(enemySide,b.x,b.y),enemy=s.players[enemySide][enemyIndex];
-    if(Math.hypot(enemy.x-b.x,enemy.y-b.y)<19){
-      b.owner={side:enemySide,i:enemyIndex};
-      if(enemySide===0)s.controlled=enemyIndex;
-      sound(260,.05,'square');
-    }
-  }else if(Math.hypot(b.vx,b.vy)<220){
-    // Só domina a bola quando ela está realmente alcançável; não interrompe chutes e passes rápidos.
-    let best=null,bestDist=58;const controlled=s.players[0][s.controlled],humanDist=Math.hypot(controlled.x-b.x,controlled.y-b.y);if(humanDist<72){best={side:0,i:s.controlled};bestDist=humanDist;}
-    for(let side=0;side<2;side++)for(let i=0;i<s.n;i++){
-      if(side===0&&i===s.controlled)continue;const p=s.players[side][i],d=Math.hypot(p.x-b.x,p.y-b.y);
-      if(d<bestDist){bestDist=d;best={side,i};}
-    }
-    if(best){b.owner=best;if(best.side===0)s.controlled=best.i;}
-  }
-
-  if(b.owner&&b.owner.side===1&&Math.random()<dt*.65){
-    const p=s.players[1][b.owner.i];
-    if(p.x<300&&Math.random()<dt*1.5)shoot(1,p);
-  }
-  if(!b.owner){
-    // Física vertical: a gravidade lunar reduz a queda e aumenta o quique.
-    b.z=b.z||0;b.vz=b.vz||0;
-    if(s.chaosType==='GRAVIDADE LUNAR'&&s.chaos>0){b.vz-=105*dt;b.z=Math.max(0,b.z+b.vz*dt);if(b.z===0&&b.vz<0)b.vz= Math.abs(b.vz)*.78;}
-    else if(b.z>0){b.vz-=620*dt;b.z=Math.max(0,b.z+b.vz*dt);if(b.z===0)b.vz=Math.abs(b.vz)*.38;}
-    b.vx*=Math.pow(.992,dt*60);b.vy*=Math.pow(.992,dt*60);
-    b.x+=b.vx*dt;b.y+=b.vy*dt;
-    const inGoal=b.y>H/2-76&&b.y<H/2+76;
-    if(b.x<=80&&inGoal){goal(1);return;}
-    if(b.x>=880&&inGoal){goal(0);return;}
-    if(b.y<90+b.r){b.y=90+b.r;b.vy=Math.abs(b.vy)*.78;}
-    if(b.y>510-b.r){b.y=510-b.r;b.vy=-Math.abs(b.vy)*.78;}
-    if(b.x<80){b.x=80;b.vx=Math.abs(b.vx)*.78;}
-    if(b.x>880){b.x=880;b.vx=-Math.abs(b.vx)*.78;}
-  }
-  // Ventania empurra a bola continuamente, mesmo quando está no chão.
-  if(s.chaos>0&&s.chaosType==='BOLA TURBO'&&!b.owner){b.vx*=1.012;b.vy*=1.012;}
-  if(s.chaos>0&&s.chaosType==='VENTANIA'&&!b.owner){b.vx+=s.windDir*155*dt;b.vy+=Math.sin(performance.now()/330)*55*dt;}
-  // Orbes são coletados pelos jogadores, não desaparecem por acaso.
-  s.orbs=s.orbs.filter(o=>{o.t-=dt;o.phase+=dt*4;for(let side=0;side<2;side++)for(let i=0;i<s.n;i++){const p=s.players[side][i];if(Math.hypot(p.x-o.x,p.y-o.y)<27){s.chaosType=o.type;s.chaos=8;s.windDir=Math.random()<.5?-1:1;if(o.type==='BOLA TURBO'){b.vx*=1.8;b.vy*=1.8;}if(o.type==='GRAVIDADE LUNAR'){b.z=65;b.vz=190;}sound(980,.22,'sawtooth');return false;}}return o.t>0;});
-  $('clock').textContent=s.golden?'GOL DE OURO':Math.floor(s.time/60).toString().padStart(2,'0')+':'+Math.floor(s.time%60).toString().padStart(2,'0');
-  $('hs').textContent=s.score[0];$('as').textContent=s.score[1];
-}
-function sideDist(x,y){return Math.abs(x-y)}
-function shoot(side,p){
-  const b=state.ball;if(!b.owner||b.owner.side!==side)return;
-  const dir=side===0?1:-1;
-  b.owner=null;b.x=p.x+dir*22;b.y=p.y;
-  const speed=state.chaos>0&&state.chaosType==='BOLA TURBO'?900:820;
-  const flight=Math.max(.18,Math.abs((dir===1?880:80)-b.x)/speed);
-  b.vx=dir*speed;b.vy=clamp((H/2-b.y)/flight,-190,190);sound(180,.13,'triangle');
-}
-function goal(side){
-  const s=state;s.score[side]++;s.goalFlash=1;
-  $('hs').textContent=s.score[0];$('as').textContent=s.score[1];
-  s.ball={x:W/2,y:H/2,vx:0,vy:0,r:10,owner:null};
-  s.players.forEach((arr,k)=>arr.forEach((p,i)=>{p.x=k===0?170+i*38:W-170-i*38;p.y=H/2+(i-(s.n-1)/2)*75;p.vx=p.vy=0;}));
-  s.controlled=0;sound(880,.4,'sawtooth');if(s.golden)finish();
-}
-function finish(){if(!state||state.over)return;state.over=true;let win=state.score[0]===state.score[1]?'EMPATE':state.score[0]>state.score[1]?'VITÓRIA!':'DERROTA';$('resultTitle').textContent=win;$('resultText').textContent=state.home+' '+state.score[0]+' x '+state.score[1]+' '+state.away;$('result').style.display='grid'}
-
-// Torcida posicionada de forma fixa para não piscar a cada quadro.
-const fans=Array.from({length:560},(_,i)=>({x:rand(8,W-8),y:rand(5,595),r:rand(1.7,3.1),phase:rand(0,6.28),shirt:i%4}));
-function drawStands(){
-  const t=performance.now()/380;
-  // Arquibancadas em quatro setores, com degraus, assentos e corredores.
-  ctx.fillStyle='#17232a';ctx.fillRect(0,0,W,H);
-  const bands=[[0,0,W,78],[0,H-78,W,78],[0,78,66,H-156],[W-66,78,66,H-156]];
-  for(const [x,y,w,h] of bands){
-    ctx.fillStyle='#263640';ctx.fillRect(x,y,w,h);
-    for(let row=0;row<4;row++){
-      ctx.fillStyle=row%2?'#354650':'#40535d';
-      if(w>100)ctx.fillRect(x+5,y+7+row*16,w-10,11);
-      else ctx.fillRect(x+5,y+5,w-10,Math.max(8,(h-12)/4));
-    }
-  }
-  // Torcedores animados, com cores dos dois clubes.
-  for(let i=0;i<fans.length;i++){
-    const f=fans[i];
-    const inTop=f.y<76, inBottom=f.y>H-76, inLeft=f.x<63&&f.y>=78&&f.y<=H-78, inRight=f.x>W-63&&f.y>=78&&f.y<=H-78;
-    if(!(inTop||inBottom||inLeft||inRight))continue;
-    const wave=Math.sin(t+f.phase)*2.1;
-    const col=f.shirt===0?state.colors[0][0]:f.shirt===1?state.colors[1][0]:f.shirt===2?'#f2d6a0':'#d9e4e7';
-    ctx.fillStyle='#080e12';ctx.beginPath();ctx.arc(f.x,f.y+wave+2,f.r+1,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle=col;ctx.beginPath();ctx.arc(f.x,f.y+wave,f.r,0,Math.PI*2);ctx.fill();
-    if(i%9===0){ctx.strokeStyle='#d6e1e2';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(f.x-2,f.y+wave);ctx.lineTo(f.x-4,f.y-4+wave);ctx.moveTo(f.x+2,f.y+wave);ctx.lineTo(f.x+4,f.y-4+wave);ctx.stroke()}
-  }
-  // Refletores e letreiros de estádio.
-  for(const x of [105,855]){
-    ctx.fillStyle='#d9f7ff';ctx.shadowColor='#bdefff';ctx.shadowBlur=16;
-    ctx.beginPath();ctx.arc(x,13,5,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
-  }
-  ctx.fillStyle='#0c171b';ctx.fillRect(190,35,580,27);
-  ctx.fillStyle='#c9ff54';ctx.font='900 15px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('FUTEBOL MALUCO  •  A TORCIDA NÃO PARA!',W/2,48);
-}
-function drawGoal(x,dir){
-  const y=H/2-80,w=dir*48;
-  ctx.save();
-  // Rede atrás da linha do gol.
-  ctx.fillStyle='#dce9e9';ctx.globalAlpha=.16;ctx.fillRect(dir>0?x:x+w,y,Math.abs(w),160);ctx.globalAlpha=1;
-  ctx.strokeStyle='#eaf4f4';ctx.lineWidth=3;
-  ctx.strokeRect(dir>0?x:x+w,y,Math.abs(w),160);
-  ctx.lineWidth=1;ctx.strokeStyle='#d5e0e0aa';
-  for(let yy=y+10;yy<y+160;yy+=13){ctx.beginPath();ctx.moveTo(dir>0?x:x+w,yy);ctx.lineTo(dir>0?x+w:x,yy);ctx.stroke()}
-  for(let xx=0;xx<=Math.abs(w);xx+=10){ctx.beginPath();ctx.moveTo(x+dir*xx,y);ctx.lineTo(x+dir*xx,y+160);ctx.stroke()}
-  ctx.restore();
-}
-function drawPlayer(p,side){
-  const t=performance.now()/1000,run=Math.min(1,Math.hypot(p.vx,p.vy)/180),stride=Math.sin(t*13+p.i*1.7)*7*run;
-  // Personagem visto de cima: chuteiras, pernas, braços, tronco, cabeça e número.
-  ctx.save();ctx.translate(p.x,p.y);
-  const facing=side===0?1:-1;
-  ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(1,13,17,8,0,0,Math.PI*2);ctx.fill();
-  ctx.lineCap='round';
-  ctx.strokeStyle='#d6b08c';ctx.lineWidth=5;
-  ctx.beginPath();ctx.moveTo(-7,2);ctx.lineTo(-12-stride*.45,11);ctx.moveTo(7,2);ctx.lineTo(12+stride*.45,11);ctx.stroke();
-  ctx.strokeStyle='#17191b';ctx.lineWidth=5;
-  ctx.beginPath();ctx.moveTo(-12-stride*.45,11);ctx.lineTo(-14-stride*.5,16);ctx.moveTo(12+stride*.45,11);ctx.lineTo(14+stride*.5,16);ctx.stroke();
-  ctx.strokeStyle='#e0b995';ctx.lineWidth=4;
-  ctx.beginPath();ctx.moveTo(-10,-6);ctx.lineTo(-17,-1+stride*.15);ctx.moveTo(10,-6);ctx.lineTo(17,-1-stride*.15);ctx.stroke();
-  ctx.fillStyle=state.colors[side][0];ctx.strokeStyle=state.colors[side][1];ctx.lineWidth=3;
-  ctx.beginPath();ctx.roundRect(-11,-13,22,22,6);ctx.fill();ctx.stroke();
-  ctx.fillStyle=state.colors[side][1];ctx.fillRect(-3,-12,6,20);
-  ctx.fillStyle='#fff';ctx.font='900 10px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.number,0,-2);
-  ctx.fillStyle='#d9ad88';ctx.beginPath();ctx.arc(0,-17,7,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle=p.i%3===0?'#201812':p.i%3===1?'#3a2417':'#16191b';
-  ctx.beginPath();ctx.arc(0,-19,7,Math.PI,Math.PI*2);ctx.fill();
-  ctx.restore();
-  if(side===0&&p.i===state.controlled){
-    ctx.save();ctx.strokeStyle='#d7ff55';ctx.lineWidth=3;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(p.x,p.y,26,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
-    ctx.fillStyle='#d7ff55';ctx.beginPath();ctx.moveTo(p.x,p.y-35);ctx.lineTo(p.x-7,p.y-45);ctx.lineTo(p.x+7,p.y-45);ctx.closePath();ctx.fill();ctx.restore();
-  }
-}
-function draw(){
-  let s=state;if(!s)return;
-  ctx.clearRect(0,0,W,H);drawStands();
-  // Gramado com faixas de corte, textura fina e bordas de segurança.
-  ctx.fillStyle='#0b482b';ctx.fillRect(66,78,828,444);
-  const fx=80,fy=90,fw=800,fh=420;
-  for(let i=0;i<16;i++){ctx.fillStyle=i%2?'#21884a':'#1b7b40';ctx.fillRect(fx+i*fw/16,fy,fw/16,fh)}
-  for(let i=0;i<850;i++){const x=(i*127.13)%fw+fx,y=(i*71.73)%fh+fy;ctx.fillStyle=i%2?'#ffffff0b':'#002b1410';ctx.fillRect(x,y,2,2)}
-  // Faixa técnica e linhas oficiais.
-  ctx.strokeStyle='#f1ffe9';ctx.lineWidth=3;ctx.strokeRect(fx,fy,fw,fh);
-  ctx.beginPath();ctx.moveTo(W/2,fy);ctx.lineTo(W/2,fy+fh);ctx.stroke();
-  ctx.beginPath();ctx.arc(W/2,H/2,70,0,Math.PI*2);ctx.stroke();
-  ctx.fillStyle='#f5fff0';ctx.beginPath();ctx.arc(W/2,H/2,3,0,Math.PI*2);ctx.fill();
-  // Áreas e pequenas áreas.
-  ctx.strokeRect(fx, H/2-112, 118,224);ctx.strokeRect(fx,H/2-54,42,108);
-  ctx.strokeRect(fx+fw-118,H/2-112,118,224);ctx.strokeRect(fx+fw-42,H/2-54,42,108);
-  ctx.beginPath();ctx.arc(fx+92,H/2,3,0,Math.PI*2);ctx.arc(fx+fw-92,H/2,3,0,Math.PI*2);ctx.fill();
-  // Arcos das áreas.
-  ctx.beginPath();ctx.arc(fx+92,H/2,53,-.92,.92);ctx.stroke();ctx.beginPath();ctx.arc(fx+fw-92,H/2,53,Math.PI-.92,Math.PI+.92);ctx.stroke();
-  // Bandeirinhas e gols com postes grossos e rede desenhada.
-  for(const x of [fx,fx+fw])for(const y of [fy,fy+fh]){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill()}
-  drawGoal(fx,-1);drawGoal(fx+fw,1);
-  // Placas de publicidade junto às laterais.
-  for(let i=0;i<8;i++){let x=112+i*105;ctx.fillStyle=i%2?'#172a31':'#253b36';ctx.fillRect(x,fy-13,86,9);ctx.fillStyle=i%2?'#c9ff54':'#f4f4ed';ctx.font='bold 7px system-ui';ctx.textAlign='center';ctx.fillText(i%2?'MALUCO':'JOGA LIMPO',x+43,fy-8)}
-  // Jogadores com anatomia, uniforme e animação de corrida.
-  for(let side=0;side<2;side++)for(const p of s.players[side])drawPlayer(p,side);
-  if(s.chaos>0&&s.chaosType==='VENTANIA'){ctx.save();ctx.strokeStyle='#bdeeffaa';ctx.lineWidth=3;for(let k=0;k<13;k++){let yy=115+k*29,xx=((performance.now()*.32+k*91)%(W-180))+90;ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx+s.windDir*42,yy-5);ctx.stroke();}ctx.restore();}
-  // Orbes.
-  for(const o of s.orbs){ctx.fillStyle='#ffe16b';ctx.shadowColor='#ffe16b';ctx.shadowBlur=18;ctx.beginPath();ctx.arc(o.x,o.y,10,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#644300';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillText('⚡',o.x,o.y+4)}
-  // Bola com gomos, brilho e sombra.
-  const b=s.ball,bz=b.z||0,by=b.y-bz;ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(b.x+3,b.y+9,13+Math.min(12,bz*.08),7,0,0,Math.PI*2);ctx.fill();
-  ctx.save();ctx.shadowColor=bz>0?'#d7f4ff':'transparent';ctx.shadowBlur=bz>0?18:0;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(b.x,by,b.r+1,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#20272a';ctx.lineWidth=1.5;ctx.stroke();
-  ctx.fillStyle='#20272a';ctx.beginPath();ctx.arc(b.x,by,4,0,Math.PI*2);ctx.fill();
-  for(let a=0;a<5;a++){let ang=a*Math.PI*2/5;ctx.beginPath();ctx.arc(b.x+Math.cos(ang)*7,by+Math.sin(ang)*7,2,0,Math.PI*2);ctx.fill()}ctx.restore();
-  if(s.chaos>0){ctx.save();ctx.fillStyle='#fff';ctx.font='900 21px system-ui';ctx.textAlign='center';ctx.shadowColor='#c9ff54';ctx.shadowBlur=14;ctx.fillText('⚡ '+s.chaosType+' · '+Math.ceil(s.chaos)+'s',W/2,112);ctx.restore();}
-  if(s.orbs.length){ctx.save();ctx.font='900 12px system-ui';ctx.textAlign='center';for(const o of s.orbs){const pulse= Math.sin(o.phase)*3;ctx.shadowColor='#fff36b';ctx.shadowBlur=22;ctx.fillStyle='#ffe45c';ctx.beginPath();ctx.arc(o.x,o.y,15+pulse,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#172018';ctx.fillText(o.type==='BOLA TURBO'?'⚡':o.type==='GRAVIDADE LUNAR'?'🌙':'💨',o.x,o.y+4);ctx.fillStyle='#fff';ctx.font='bold 9px system-ui';ctx.fillText(o.type,o.x,o.y+27);ctx.font='900 12px system-ui';}ctx.restore();}
-}
-function loop(t){let dt=Math.min(.033,(t-last)/1000||0);last=t;update(dt);draw();if(state&&!state.over)raf=requestAnimationFrame(loop)}
-$('start').onclick=startGame;$('again').onclick=startGame;$('back').onclick=()=>{document.body.classList.remove('playing');try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock()}catch(e){}$('game').style.display='none';$('menu').style.display='grid';state=null;cancelAnimationFrame(raf)};$('pause').onclick=()=>{if(!state)return;state.paused=true;$('pauseLayer').style.display='grid'};$('resume').onclick=()=>{state.paused=false;$('pauseLayer').style.display='none';last=performance.now();raf=requestAnimationFrame(loop)};$('quit').onclick=()=>{$('pauseLayer').style.display='none';$('back').click()};
-$('kick').addEventListener('pointerdown',e=>{e.preventDefault();if(!state)return;let p=state.players[0][state.controlled],b=state.ball;if(!b.owner&&Math.hypot(p.x-b.x,p.y-b.y)<82)b.owner={side:0,i:state.controlled};shoot(0,p);});
-function passBall(){if(!state||state.over||state.paused)return;const s=state,b=s.ball,p=s.players[0][s.controlled];if(!b.owner||b.owner.side!==0){if(Math.hypot(p.x-b.x,p.y-b.y)<82)b.owner={side:0,i:s.controlled};else return;}let mate=null,best=-1;for(let i=0;i<s.n;i++){if(i===s.controlled)continue;const q=s.players[0][i],forward=q.x-p.x,dist=Math.hypot(q.x-p.x,q.y-p.y),score=forward*1.5-dist*.25;if(score>best){best=score;mate=q;}}if(!mate){shoot(0,p);return;}const dx=mate.x-p.x,dy=mate.y-p.y,d=Math.hypot(dx,dy)||1;b.owner=null;b.x=p.x+18;b.y=p.y;b.vx=dx/d*520;b.vy=dy/d*520;sound(420,.08,'triangle');}
-$('pass').addEventListener('pointerdown',e=>{e.preventDefault();passBall()});
-$('pad').addEventListener('pointerdown',e=>{pointer=true;$('pad').setPointerCapture(e.pointerId);padMove(e)});$('pad').addEventListener('pointermove',e=>{if(pointer)padMove(e)});function padMove(e){let r=$('pad').getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=Math.hypot(dx,dy),max=r.width*.34;if(m>max){dx=dx/m*max;dy=dy/m*max}stick={x:dx/max,y:dy/max};$('stick').style.transform='translate('+dx+'px,'+dy+'px)'}function padEnd(){pointer=false;stick={x:0,y:0};$('stick').style.transform=''}
-$('pad').addEventListener('pointerup',padEnd);$('pad').addEventListener('pointercancel',padEnd);
-window.addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '){e.preventDefault();if(state){let p=state.players[0][state.controlled];shoot(0,p)}}});window.addEventListener('keyup',e=>keys[e.key]=false);
-if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-})();
-</script></body></html>
+<body>
+<div id="rotate" aria-hidden="true">↻<strong>VIRE O CELULAR NA HORIZONTAL</strong><small>O campo foi feito para jogar deitado.</small></div>
+<header class="topbar"><div class="brand">FUTEBOL <b>MALUCO</b></div><span>FUTEBOL ARCADE BRASILEIRO</span></header>
+<main id="menu" class="menu">
+<section class="panel">
+<p class="eyebrow">ENTRE EM CAMPO</p><h1>JOGO <em>DOIDO.</em></h1>
+<p class="intro">Monte seu time, enfrente a máquina e sobreviva ao caos. Aqui até a gravidade pede substituição.</p>
+<div class="selectors">
+<label>SEU TIME<select id="homeTeam"></select></label>
+<label>ADVERSÁRIO<select id="awayTeam"></select></label>
+<label>FORMAÇÃO<select id="mode"><option value="1">1 x 1</option><option value="2">2 x 2</option><option value="3" selected>3 x 3</option><option value="4">4 x 4</option><option value="5">5 x 5</option></select></label>
+<label>DIFICULDADE<select id="difficulty"><option value="0.78">Fácil</option><option value="1" selected>Médio</option><option value="1.25">Difícil</option></select></label>
+</div>
+<div class="menu-actions"><button id="play" class="primary">⚽ JOGAR</button><button id="soundToggle" class="secondary" aria-pressed="true">🔊 SOM LIGADO</button></div>
+<p class="help">Celular: joystick à esquerda e CHUTAR à direita. Computador: WASD ou setas + Espaço.</p>
+</section>
+</main>
+<section id="game" class="game" hidden>
+<div class="hud"><span id="homeLabel" class="club-label">FLA</span><strong id="homeScore">0</strong><time id="clock">02:00</time><strong id="awayScore">0</strong><span id="awayLabel" class="club-label">PAL</span></div>
+<div class="field-wrap"><canvas id="pitch" width="920" height="640" aria-label="Campo de futebol"></canvas>
+<div id="eventBanner" class="event-banner" hidden></div>
+<button id="pause" class="pause secondary">Ⅱ PAUSAR</button>
+<div id="pauseLayer" class="overlay" hidden><section class="panel compact"><p class="eyebrow">INTERVALO TÉCNICO</p><h2>PAUSADO</h2><button id="resume" class="primary">VOLTAR AO JOGO</button><button id="quit" class="secondary full">SAIR DA PARTIDA</button></section></div>
+<div id="resultLayer" class="overlay" hidden><section class="panel compact"><p class="eyebrow">APITO FINAL</p><h2 id="resultTitle">FIM DE JOGO</h2><p id="resultText" class="intro"></p><button id="again" class="primary">JOGAR DE NOVO</button><button id="backMenu" class="secondary full">TROCAR DE TIME</button></section></div>
+</div>
+<div id="controls" class="controls"><div><div id="pad" class="pad"><div id="stick" class="stick"></div></div><small>MOVER</small></div><button id="kick" class="kick">CHUTAR ⚽</button></div>
+</section>
+<div id="adMenu" class="ad-slot" aria-label="Espaço publicitário"></div>
+<script type="module" src="./js/main.js"></script>
+</body></html>
