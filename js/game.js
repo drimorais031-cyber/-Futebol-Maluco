@@ -55,19 +55,22 @@ export class FootballGame{
  updateCamera(dt){
  const s=this.s,p=s.players[0][s.controlled],b=s.ball,cam=this.camera;
  if(cam.mode==="full"){cam.targetZoom=1;cam.x+=(this.W/2-cam.x)*Math.min(1,dt*5);cam.y+=(this.H/2-cam.y)*Math.min(1,dt*5);cam.zoom+=(1-cam.zoom)*Math.min(1,dt*4);return}
- const nearBall=Math.hypot(p.x-b.x,p.y-b.y)<300;
- const focusX=nearBall?p.x*.68+b.x*.32:p.x*.84+b.x*.16;
- const focusY=nearBall?p.y*.68+b.y*.32:p.y*.84+b.y*.16;
- const leadX=(p.vx+(nearBall?b.vx*.35:0))*.12;
- const leadY=(p.vy+(nearBall?b.vy*.35:0))*.12;
- const attackingArea=b.x<220||b.x>700;
- const crowded=s.players[0].some(q=>q!==p&&Math.hypot(q.x-p.x,q.y-p.y)<95)||s.players[1].some(q=>Math.hypot(q.x-p.x,q.y-p.y)<95);
- cam.targetZoom=attackingArea?1.18:(crowded?1.12:1.15);
+ const ballDistance=Math.hypot(p.x-b.x,p.y-b.y);
+ const nearBall=ballDistance<360;
+ // A câmera dá prioridade à disputa da bola, mas mantém o jogador controlado no enquadramento.
+ const focusX=nearBall?p.x*.56+b.x*.44:p.x*.72+b.x*.28;
+ const focusY=nearBall?p.y*.56+b.y*.44:p.y*.72+b.y*.28;
+ const leadX=(p.vx+(nearBall?b.vx*.45:0))*.16;
+ const leadY=(p.vy+(nearBall?b.vy*.45:0))*.14;
+ const attackingArea=b.x<250||b.x>670;
+ const crowded=s.players[0].some(q=>q!==p&&Math.hypot(q.x-p.x,q.y-p.y)<115)||s.players[1].some(q=>Math.hypot(q.x-p.x,q.y-p.y)<115);
+ // Zoom mais perceptível: abre no meio do campo e aproxima nas disputas e ataques.
+ cam.targetZoom=attackingArea?1.30:(crowded?1.25:1.18);
  const desiredX=clamp(focusX+leadX, this.W/(2*cam.targetZoom),this.W-this.W/(2*cam.targetZoom));
  const desiredY=clamp(focusY+leadY, this.H/(2*cam.targetZoom),this.H-this.H/(2*cam.targetZoom));
- const smooth=1-Math.exp(-dt*4.2);
+ const smooth=1-Math.exp(-dt*3.8);
  cam.x+=(desiredX-cam.x)*smooth;cam.y+=(desiredY-cam.y)*smooth;
- cam.zoom+=(cam.targetZoom-cam.zoom)*(1-Math.exp(-dt*2.4));
+ cam.zoom+=(cam.targetZoom-cam.zoom)*(1-Math.exp(-dt*2.0));
  cam.x=clamp(cam.x,this.W/(2*cam.zoom),this.W-this.W/(2*cam.zoom));
  cam.y=clamp(cam.y,this.H/(2*cam.zoom),this.H-this.H/(2*cam.zoom));
  }
