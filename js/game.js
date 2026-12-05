@@ -1,9 +1,10 @@
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 import {GAME} from "./config.js";
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),rand=(a,b)=>a+Math.random()*(b-a);
 const EVENTS=["BOLA GIGANTE","DUAS BOLAS","GOL MÓVEL","CAMPO DE GELO","VENTANIA","CHUTE CANHÃO","BOLA TURBO","GRAVIDADE LUNAR"];
 export class FootballGame{
- constructor(canvas,{audio,onHud,onEvent,onEnd}={}){this.canvas=canvas;this.ctx=canvas.getContext("2d");this.audio=audio;this.onHud=onHud||(()=>{});this.onEvent=onEvent||(()=>{});this.onEnd=onEnd||(()=>{});this.W=GAME.width;this.H=GAME.height;this.camera={x:this.W/2,y:this.H/2,zoom:1,targetZoom:1,mode:"dynamic"};this.shake=0;this.keys={};this.stick={x:0,y:0};this.kickBuffer=0;this.running=false;this.paused=false;this.last=0;this.raf=0;this.fans=Array.from({length:500},(_,i)=>({x:rand(8,this.W-8),y:i<250?rand(7,70):rand(570,633),r:rand(1.5,3),phase:rand(0,6.28),side:i<250?0:1}));this.boundKey=e=>{this.keys[e.key.toLowerCase()]=true;if(e.code==="Space"){e.preventDefault();this.kickBuffer=.45}};this.boundUp=e=>{this.keys[e.key.toLowerCase()]=false}}
- start({home,away,count,difficulty}){this.stop();this.s={home,away,count,difficulty,teams:[home,away],players:[[],[]],ball:{x:460,y:320,vx:0,vy:0,r:9,owner:{side:0,i:0},z:0,vz:0},extraBall:null,score:[0,0],time:120,golden:false,over:false,chaos:null,nextChaos:18,orbTimer:5,orbs:[],controlled:0,goalMove:0,goalShield:[0,0],flash:0,wind:1,ice:0};for(let side=0;side<2;side++)for(let i=0;i<count;i++){const x=side===0?190+i*28:730-i*28,y=320+(i-(count-1)/2)*82;this.s.players[side].push(this.makePlayer(x,y,side,i))}this.running=true;this.paused=false;this.last=performance.now();window.addEventListener("keydown",this.boundKey);window.addEventListener("keyup",this.boundUp);this.audio?.matchMusic();this.raf=requestAnimationFrame(t=>this.loop(t))}
+ constructor(canvas,{audio,onHud,onEvent,onEnd}={}){this.canvas=canvas;this.audio=audio;this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:"high-performance"});this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.scene=null;this.camera3D=new THREE.PerspectiveCamera(43,1,1,2600);this.playerModels=[[],[]];this.orbModels=[];this.dynamicGroup=null;this.resizeObserver=new ResizeObserver(()=>this.resize3D());this.resizeObserver.observe(canvas.parentElement);this.onHud=onHud||(()=>{});this.onEvent=onEvent||(()=>{});this.onEnd=onEnd||(()=>{});this.W=GAME.width;this.H=GAME.height;this.camera={x:this.W/2,y:this.H/2,zoom:1,targetZoom:1,mode:"dynamic"};this.shake=0;this.keys={};this.stick={x:0,y:0};this.kickBuffer=0;this.running=false;this.paused=false;this.last=0;this.raf=0;this.fans=Array.from({length:500},(_,i)=>({x:rand(8,this.W-8),y:i<250?rand(7,70):rand(570,633),r:rand(1.5,3),phase:rand(0,6.28),side:i<250?0:1}));this.boundKey=e=>{this.keys[e.key.toLowerCase()]=true;if(e.code==="Space"){e.preventDefault();this.kickBuffer=.45}};this.boundUp=e=>{this.keys[e.key.toLowerCase()]=false}}
+ start({home,away,count,difficulty}){this.stop();this.s={home,away,count,difficulty,teams:[home,away],players:[[],[]],ball:{x:460,y:320,vx:0,vy:0,r:9,owner:{side:0,i:0},z:0,vz:0},extraBall:null,score:[0,0],time:120,golden:false,over:false,chaos:null,nextChaos:18,orbTimer:5,orbs:[],controlled:0,goalMove:0,goalShield:[0,0],flash:0,wind:1,ice:0};for(let side=0;side<2;side++)for(let i=0;i<count;i++){const x=side===0?190+i*28:730-i*28,y=320+(i-(count-1)/2)*82;this.s.players[side].push(this.makePlayer(x,y,side,i))}this.running=true;this.paused=false;this.last=performance.now();window.addEventListener("keydown",this.boundKey);window.addEventListener("keyup",this.boundUp);this.audio?.matchMusic();this.build3D();this.resize3D();this.raf=requestAnimationFrame(t=>this.loop(t))}
  makePlayer(x,y,side,i){return{x,y,vx:0,vy:0,side,i,number:i+1,phase:rand(0,6.28),boost:0,shield:0}}
  stop(){cancelAnimationFrame(this.raf);this.running=false;window.removeEventListener("keydown",this.boundKey);window.removeEventListener("keyup",this.boundUp)}
  pause(){this.paused=true}
@@ -37,87 +38,76 @@ export class FootballGame{
  updateOrbs(dt){const s=this.s;s.orbs=s.orbs.filter(o=>{o.life-=dt;o.phase+=dt*4;for(let side=0;side<2;side++)for(const p of s.players[side])if(dist(p,o)<24){if(o.type==="VELOCIDADE")p.boost=8;if(o.type==="ESCUDO")s.goalShield[side]=8;if(o.type==="ÍMÃ"){const b=s.ball;b.vx+=(p.x-b.x)*.8;b.vy+=(p.y-b.y)*.8}this.audio?.steal();return false}return o.life>0})}
  goal(side){const s=this.s,defender=1-side;if(s.goalShield[defender]>0){s.goalShield[defender]=0;s.ball.vx=side===0?-520:520;s.ball.vy=rand(-180,180);s.ball.owner=null;this.audio?.steal();return}s.score[side]++;s.flash=1;this.shake=14;this.audio?.goal();s.ball={x:460,y:320,vx:0,vy:0,r:9,owner:null,z:0,vz:0};s.players.forEach((arr,k)=>arr.forEach((p,i)=>{p.x=k===0?190+i*28:730-i*28;p.y=320+(i-(s.count-1)/2)*82;p.vx=p.vy=0}));s.controlled=0;if(s.chaos?.name==="BOLA GIGANTE")s.ball.r=19;if(s.golden)this.finish()}
  finish(){if(this.s.over)return;this.s.over=true;this.running=false;this.audio?.whistle();this.stop();this.onEnd({home:this.s.home,away:this.s.away,score:[...this.s.score],winner:this.s.score[0]===this.s.score[1]?"EMPATE":this.s.score[0]>this.s.score[1]?this.s.home:this.s.away})}
- draw(){
- const c=this.ctx;
- c.setTransform(1,0,0,1,0,0);
- c.clearRect(0,0,this.W,this.H);
- c.fillStyle="#17252a";c.fillRect(0,0,this.W,this.H);
- const cam=this.camera,shake=this.shake;
- const sx=shake?(Math.random()-.5)*shake:0,sy=shake?(Math.random()-.5)*shake:0;
- c.save();
- c.translate(this.W/2+sx,this.H/2+sy);
- c.scale(cam.zoom,cam.zoom);
- c.translate(-cam.x,-cam.y);
- const state=this.s,b=state.ball;c.fillStyle="#17252a";c.fillRect(0,0,this.W,this.H);this.drawCrowd();c.fillStyle="#0d3421";c.fillRect(65,75,790,490);c.fillStyle="#174d2b";c.fillRect(80,90,760,460);for(let i=0;i<10;i++){c.fillStyle=i%2?"#1b6334":"#205f32";c.fillRect(80+i*76,90,76,460)}if(state.chaos?.name==="CAMPO DE GELO"){c.fillStyle="#b9e9f366";c.fillRect(80,90,760,460)}c.strokeStyle="#f4f7e9";c.lineWidth=2.5;c.strokeRect(80,90,760,460);c.beginPath();c.moveTo(460,90);c.lineTo(460,550);c.stroke();c.beginPath();c.arc(460,320,67,0,Math.PI*2);c.stroke();c.fillStyle="#f4f7e9";c.beginPath();c.arc(460,320,3,0,Math.PI*2);c.fill();c.strokeRect(80,205,105,230);c.strokeRect(735,205,105,230);c.strokeRect(80,265,42,110);c.strokeRect(798,265,42,110);c.beginPath();c.arc(185,320,67,-Math.PI/2,Math.PI/2);c.stroke();c.beginPath();c.arc(735,320,67,Math.PI/2,Math.PI*1.5);c.stroke();for(const x of [80,840])for(const y of [90,550]){c.beginPath();c.arc(x,y,9,0,Math.PI/2);c.stroke()}c.fillStyle="#f4f7e9";for(const x of [145,775]){c.beginPath();c.arc(x,320,3,0,Math.PI*2);c.fill()}this.drawGoal(80,-1);this.drawGoal(840,1);for(let i=0;i<8;i++){c.fillStyle=i%2?"#172a31":"#273b35";c.fillRect(115+i*88,77,78,10);c.fillStyle="#efffdb";c.font="bold 8px system-ui";c.textAlign="center";c.fillText(i%2?"FUTEBOL MALUCO":"GOOOL!",154+i*88,85)}for(let side=0;side<2;side++)for(const p of state.players[side])this.drawPlayer(p);for(const o of state.orbs){const pulse=Math.sin(o.phase)*3;c.fillStyle="#ffe16b";c.shadowColor="#ffe16b";c.shadowBlur=18;c.beginPath();c.arc(o.x,o.y,11+pulse,0,Math.PI*2);c.fill();c.shadowBlur=0;c.fillStyle="#342900";c.font="bold 9px system-ui";c.textAlign="center";c.fillText(o.type==="VELOCIDADE"?"⚡":o.type==="ESCUDO"?"🛡":"🧲",o.x,o.y+3)}if(state.extraBall)this.drawBall(state.extraBall);this.drawBall(b);if(state.chaos){c.fillStyle="#fff";c.font="900 20px system-ui";c.textAlign="center";c.shadowColor="#d9ff67";c.shadowBlur=15;c.fillText("⚡ "+state.chaos.name+" · "+Math.ceil(state.chaos.left)+"s",460,122);c.shadowBlur=0}
- c.restore();
- if(this.shake>0)this.shake=Math.max(0,this.shake-0.7);
+
+ build3D(){
+  const T=THREE;
+  this.scene=new T.Scene();this.scene.background=new T.Color(0x07130f);this.scene.fog=new T.Fog(0x07130f,900,1750);
+  this.scene.add(new T.HemisphereLight(0xdff4ff,0x29452e,2.0));
+  const sun=new T.DirectionalLight(0xfff2d8,2.7);sun.position.set(-260,520,340);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-600;sun.shadow.camera.right=600;sun.shadow.camera.top=500;sun.shadow.camera.bottom=-500;this.scene.add(sun);
+  const mat=(color,roughness=.82)=>new T.MeshStandardMaterial({color,roughness});
+  const grass=mat(0x17602e),stripe1=mat(0x1b6b35),stripe2=mat(0x15582c),white=mat(0xf4f4e8),dark=mat(0x172426),concrete=mat(0x435358),seatA=mat(0x33464a),seatB=mat(0x25373b),roof=mat(0x18282b),net= new T.MeshStandardMaterial({color:0xdce8e5,transparent:true,opacity:.28,wireframe:true});
+  const plane=new T.Mesh(new T.PlaneGeometry(930,650),mat(0x0d2119));plane.rotation.x=-Math.PI/2;plane.position.y=-2;plane.receiveShadow=true;this.scene.add(plane);
+  const field=new T.Mesh(new T.PlaneGeometry(760,460),grass);field.rotation.x=-Math.PI/2;field.receiveShadow=true;this.scene.add(field);
+  for(let i=0;i<10;i++){const m=new T.Mesh(new T.PlaneGeometry(76,460),i%2?stripe1:stripe2);m.rotation.x=-Math.PI/2;m.position.set(-342+i*76,.03,0);m.receiveShadow=true;this.scene.add(m)}
+  const line=(x1,z1,x2,z2,y=.18)=>{const g=new T.BufferGeometry().setFromPoints([new T.Vector3(x1,y,z1),new T.Vector3(x2,y,z2)]);const o=new T.Line(g,new T.LineBasicMaterial({color:0xf5f5e9}));this.scene.add(o);return o};
+  const rect=(x,z,w,h)=>{line(x-w/2,z-h/2,x+w/2,z-h/2);line(x+w/2,z-h/2,x+w/2,z+h/2);line(x+w/2,z+h/2,x-w/2,z+h/2);line(x-w/2,z+h/2,x-w/2,z-h/2)};
+  rect(0,0,760,460);line(0,-230,0,230);
+  const circlePts=[];for(let i=0;i<=96;i++){const a=i/96*Math.PI*2;circlePts.push(new T.Vector3(Math.cos(a)*67,.19,Math.sin(a)*67))}
+  this.scene.add(new T.Line(new T.BufferGeometry().setFromPoints(circlePts),new T.LineBasicMaterial({color:0xf5f5e9})));
+  const dot=new T.Mesh(new T.CircleGeometry(3,20),white);dot.rotation.x=-Math.PI/2;dot.position.y=.22;this.scene.add(dot);
+  rect(-327,0,105,230);rect(327,0,105,230);rect(-359,0,42,110);rect(359,0,42,110);
+  for(const x of [-260,260]){const p=new T.Mesh(new T.CircleGeometry(2.5,16),white);p.rotation.x=-Math.PI/2;p.position.set(x,.22,0);this.scene.add(p)}
+  // Arquibancadas em quatro lados, com degraus e cobertura.
+  for(const side of [-1,1])for(let row=0;row<7;row++){const step=new T.Mesh(new T.BoxGeometry(900,13,19),row%2?seatA:seatB);step.position.set(0,18+row*13,side*(263+row*7));step.castShadow=true;this.scene.add(step)}
+  for(const side of [-1,1])for(let row=0;row<6;row++){const step=new T.Mesh(new T.BoxGeometry(19,13,570),row%2?seatB:seatA);step.position.set(side*(414+row*8),18+row*13,0);step.castShadow=true;this.scene.add(step)}
+  for(const side of [-1,1]){const canopy=new T.Mesh(new T.BoxGeometry(960,9,45),roof);canopy.position.set(0,112,side*315);this.scene.add(canopy);for(const x of [-430,-220,0,220,430]){const col=new T.Mesh(new T.CylinderGeometry(3,4,105,8),concrete);col.position.set(x,55,side*300);this.scene.add(col)}}
+  // Público colorido com instâncias leves para celular.
+  const crowdGeo=new T.SphereGeometry(3.2,6,5),crowdMat=new T.MeshStandardMaterial({color:0xffffff,roughness:1}),crowd=new T.InstancedMesh(crowdGeo,crowdMat,520),dummy=new T.Object3D(),colors=[0xe9e5d6,0xd33b32,0x2859a7,0xd8b43c,0xeeeeee,0x263b31];
+  for(let i=0;i<520;i++){const upper=i<260,side=upper?-1:1,x=rand(-430,430),z=side*rand(265,310),y=rand(26,95);dummy.position.set(x,y,z);dummy.scale.set(1,rand(1,1.7),1);dummy.updateMatrix();crowd.setMatrixAt(i,dummy.matrix);crowd.setColorAt(i,new T.Color(colors[i%colors.length]))}this.scene.add(crowd);
+  // Gols com postes, travessão e rede tridimensional.
+  this.goalGroups=[];
+  for(const side of [-1,1]){const g=new T.Group(),x=side*380;const postMat=mat(0xf4f7f2,.35),netMat=new T.LineBasicMaterial({color:0xdde9e2,transparent:true,opacity:.5});
+   for(const z of [-60,60]){const post=new T.Mesh(new T.CylinderGeometry(3.2,3.2,72,12),postMat);post.position.set(x,36,z);post.castShadow=true;g.add(post)}
+   const bar=new T.Mesh(new T.CylinderGeometry(3.2,3.2,120,12),postMat);bar.rotation.x=Math.PI/2;bar.position.set(x,72,0);bar.castShadow=true;g.add(bar);
+   const backX=x+side*42;for(let z=-60;z<=60;z+=12){const geom=new T.BufferGeometry().setFromPoints([new T.Vector3(x,0,z),new T.Vector3(backX,0,z),new T.Vector3(backX,72,z)]);g.add(new T.Line(geom,netMat))}
+   for(let y=0;y<=72;y+=12){const geom=new T.BufferGeometry().setFromPoints([new T.Vector3(x,y,-60),new T.Vector3(backX,y,-60),new T.Vector3(backX,y,60),new T.Vector3(x,y,60)]);g.add(new T.Line(geom,netMat))}
+   this.scene.add(g);this.goalGroups.push(g)
+  }
+  this.dynamicGroup=new T.Group();this.scene.add(this.dynamicGroup);this.playerModels=[[],[]];this.orbModels=[];
+  for(let side=0;side<2;side++)for(const p of this.s.players[side]){const model=this.make3DPlayer(p);this.dynamicGroup.add(model);this.playerModels[side].push(model)}
+  this.ballModel=this.make3DBall();this.dynamicGroup.add(this.ballModel);
+  this.extraBallModel=this.make3DBall(.72);this.dynamicGroup.add(this.extraBallModel);this.extraBallModel.visible=false;
+  this.orbModels=this.s.orbs.map(o=>this.make3DOrb(o));this.orbModels.forEach(o=>this.dynamicGroup.add(o.group));
+  this.camera3D.position.set(0,560,790);this.camera3D.lookAt(0,0,0);
  }
- updateCamera(dt){
- const s=this.s,p=s.players[0][s.controlled],b=s.ball,cam=this.camera;
- if(cam.mode==="full"){cam.targetZoom=1;cam.x+=(this.W/2-cam.x)*Math.min(1,dt*5);cam.y+=(this.H/2-cam.y)*Math.min(1,dt*5);cam.zoom+=(1-cam.zoom)*Math.min(1,dt*4);return}
- const ballDistance=Math.hypot(p.x-b.x,p.y-b.y);
- const nearBall=ballDistance<360;
- // A câmera dá prioridade à disputa da bola, mas mantém o jogador controlado no enquadramento.
- const focusX=nearBall?p.x*.56+b.x*.44:p.x*.72+b.x*.28;
- const focusY=nearBall?p.y*.56+b.y*.44:p.y*.72+b.y*.28;
- const leadX=(p.vx+(nearBall?b.vx*.45:0))*.16;
- const leadY=(p.vy+(nearBall?b.vy*.45:0))*.14;
- const attackingArea=b.x<250||b.x>670;
- const crowded=s.players[0].some(q=>q!==p&&Math.hypot(q.x-p.x,q.y-p.y)<115)||s.players[1].some(q=>Math.hypot(q.x-p.x,q.y-p.y)<115);
- // Zoom mais perceptível: abre no meio do campo e aproxima nas disputas e ataques.
- cam.targetZoom=attackingArea?1.30:(crowded?1.25:1.18);
- const desiredX=clamp(focusX+leadX, this.W/(2*cam.targetZoom),this.W-this.W/(2*cam.targetZoom));
- const desiredY=clamp(focusY+leadY, this.H/(2*cam.targetZoom),this.H-this.H/(2*cam.targetZoom));
- const smooth=1-Math.exp(-dt*3.8);
- cam.x+=(desiredX-cam.x)*smooth;cam.y+=(desiredY-cam.y)*smooth;
- cam.zoom+=(cam.targetZoom-cam.zoom)*(1-Math.exp(-dt*2.0));
- cam.x=clamp(cam.x,this.W/(2*cam.zoom),this.W-this.W/(2*cam.zoom));
- cam.y=clamp(cam.y,this.H/(2*cam.zoom),this.H-this.H/(2*cam.zoom));
+ make3DPlayer(p){
+  const T=THREE,group=new T.Group(),team=this.s.teams[p.side],shirt=new T.MeshStandardMaterial({color:team.shirt,roughness:.55}),trim=new T.MeshStandardMaterial({color:team.trim,roughness:.55}),shorts=new T.MeshStandardMaterial({color:team.shorts||0x202020}),skin=new T.MeshStandardMaterial({color:0xb98261}),hair=new T.MeshStandardMaterial({color:p.i%2?0x30251e:0x171412}),shoe=new T.MeshStandardMaterial({color:0x101719});
+  const sphere=(r,m,x,y,z)=>{const o=new T.Mesh(new T.SphereGeometry(r,12,10),m);o.position.set(x,y,z);o.castShadow=true;group.add(o);return o};
+  const cylinder=(r1,r2,len,m,x,y,z)=>{const o=new T.Mesh(new T.CylinderGeometry(r1,r2,len,9),m);o.position.set(x,y,z);o.castShadow=true;group.add(o);return o};
+  const shadow=new T.Mesh(new T.CircleGeometry(15,18),new T.MeshBasicMaterial({color:0x001006,transparent:true,opacity:.32}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.5;group.add(shadow);
+  const torso=new T.Mesh(new T.CapsuleGeometry(8,11,3,8),shirt);torso.position.y=22;torso.castShadow=true;group.add(torso);
+  cylinder(7,7,7,shorts,0,12,0);sphere(5,skin,0,34,0);sphere(5.2,hair,0,36,-1.5);
+  const arms=[];for(const sign of [-1,1]){const arm=cylinder(2.2,2.6,13,skin,sign*10,23,0);arm.rotation.z=sign*.22;arms.push(arm)}
+  const legs=[];for(const sign of [-1,1]){const leg=cylinder(2.8,2.2,12,skin,sign*4,6,0);legs.push(leg);const boot=new T.Mesh(new T.BoxGeometry(5,3,8),shoe);boot.position.set(sign*4,1,3);boot.castShadow=true;group.add(boot)}
+  group.userData={arms,legs,shadow};return group;
+ }
+ make3DBall(scale=1){const T=THREE,g=new T.Group(),white=new T.MeshStandardMaterial({color:0xf4f4ee,roughness:.42}),black=new T.MeshStandardMaterial({color:0x202725,roughness:.6});const core=new T.Mesh(new T.SphereGeometry(9*scale,24,18),white);core.castShadow=true;g.add(core);for(let i=0;i<5;i++){const a=i*Math.PI*2/5,patch=new T.Mesh(new T.SphereGeometry(2.5*scale,8,6),black);patch.position.set(Math.cos(a)*6*scale,Math.sin(a)*3*scale,Math.sin(a)*6*scale);g.add(patch)}return g}
+ make3DOrb(o){const T=THREE,g=new T.Group(),gem=new T.Mesh(new T.IcosahedronGeometry(10,1),new T.MeshStandardMaterial({color:o.type==="VELOCIDADE"?0x72e9ff:o.type==="ESCUDO"?0x74ff83:0xffc94a,emissive:0x443300,metalness:.3,roughness:.25}));gem.castShadow=true;g.add(gem);const ring=new T.Mesh(new T.TorusGeometry(15,1.5,8,24),new T.MeshBasicMaterial({color:0xffe16b}));ring.rotation.x=Math.PI/2;g.add(ring);return{group:g,gem}}
+ resize3D(){if(!this.renderer||!this.canvas.parentElement)return;const rect=this.canvas.getBoundingClientRect(),w=Math.max(1,Math.floor(rect.width)),h=Math.max(1,Math.floor(rect.height));this.renderer.setSize(w,h,false);this.camera3D.aspect=w/h;this.camera3D.updateProjectionMatrix()}
+ draw(){
+  if(!this.scene||!this.s)return;const s=this.s,cam=this.camera,focusX=cam.x-460,focusZ=cam.y-320,zoom=cam.zoom||1;
+  this.playerModels.forEach((arr,side)=>arr.forEach((model,i)=>{const p=s.players[side][i];model.position.set(p.x-460,0,p.y-320);const speed=Math.hypot(p.vx,p.vy),angle=Math.atan2(p.vx,p.vy);model.rotation.y=angle;const swing=Math.sin(performance.now()/95+p.phase)*Math.min(1,speed/180)*.42;model.userData.legs.forEach((leg,j)=>leg.rotation.x=(j?1:-1)*swing);model.userData.arms.forEach((arm,j)=>arm.rotation.x=(j?1:-1)*swing*.65);if(side===0&&i===s.controlled){model.scale.setScalar(1.08);model.userData.shadow.material.opacity=.58}else{model.scale.setScalar(1);model.userData.shadow.material.opacity=.32}}));
+  const b=s.ball;this.ballModel.position.set(b.x-460,9+(b.z||0),b.y-320);this.ballModel.rotation.x+=.04;this.ballModel.rotation.z+=.06;this.ballModel.scale.setScalar(b.r/9);
+  if(s.extraBall){this.extraBallModel.visible=true;this.extraBallModel.position.set(s.extraBall.x-460,9,s.extraBall.y-320)}else this.extraBallModel.visible=false;
+  while(this.orbModels.length<s.orbs.length){const o=s.orbs[this.orbModels.length],m=this.make3DOrb(o);this.orbModels.push(m);this.dynamicGroup.add(m.group)}
+  this.orbModels.forEach((m,i)=>{const o=s.orbs[i];m.group.visible=!!o;if(o){m.group.position.set(o.x-460,17+Math.sin(o.phase)*3,o.y-320);m.group.rotation.y+=.035}});
+  const targetX=focusX,targetZ=focusZ,baseHeight=cam.mode==="full"?650:590/zoom,back=cam.mode==="full"?930:850/zoom;
+  const desired=new T.Vector3(targetX,baseHeight,targetZ+back);this.camera3D.position.lerp(desired,.10);this.camera3D.lookAt(targetX,0,targetZ);
+  this.goalGroups.forEach((g,i)=>{g.position.z=this.goalCenter()-320});
+  if(s.chaos?.name==="CAMPO DE GELO"){this.scene.fog.color.setHex(0x9bcbd4)}else this.scene.fog.color.setHex(0x07130f);
+  this.renderer.render(this.scene,this.camera3D);
  }
  setCameraMode(mode){this.camera.mode=mode==="full"?"full":"dynamic";if(this.camera.mode==="full"){this.camera.targetZoom=1}}
- drawCrowd(){const c=this.ctx,t=performance.now()/300;
- c.fillStyle="#10191a";c.fillRect(0,0,this.W,this.H);
- // Arquibancadas em degraus, com cobertura e faixas de concreto.
- for(let row=0;row<5;row++){const y=row*14;c.fillStyle=row%2?"#344448":"#26373a";c.fillRect(0,y,this.W,13);c.fillStyle="#536267";c.fillRect(0,y+11,this.W,2)}
- for(let row=0;row<5;row++){const y=570+row*14;c.fillStyle=row%2?"#344448":"#26373a";c.fillRect(0,y,this.W,13);c.fillStyle="#536267";c.fillRect(0,y+11,this.W,2)}
- c.fillStyle="#172629";c.beginPath();c.moveTo(0,0);c.lineTo(920,0);c.lineTo(880,18);c.lineTo(40,18);c.closePath();c.fill();
- c.fillStyle="#607176";c.fillRect(0,68,920,5);c.fillRect(0,567,920,5);
- // Público em setores, com variação de cor e movimento discreto.
- for(const f of this.fans){const team=this.s.teams[f.side],yy=f.y+Math.sin(t+f.phase)*1.1;c.fillStyle="#080d10";c.beginPath();c.arc(f.x,yy+1,f.r+1,0,Math.PI*2);c.fill();c.fillStyle=(f.phase%3<1?team.shirt:f.phase%3<2?"#d7d4c7":team.trim);c.beginPath();c.arc(f.x,yy,f.r,0,Math.PI*2);c.fill()}
- c.fillStyle="#0a1717";c.fillRect(180,34,560,27);c.fillStyle="#d8ff69";c.font="900 14px system-ui";c.textAlign="center";c.fillText(this.s.home.name+"  •  FUTEBOL MALUCO  •  "+this.s.away.name,460,52);
- c.fillStyle="#d9e0d7";c.fillRect(0,72,920,3);c.fillRect(0,565,920,3);
- }
- drawGoal(x,dir){const c=this.ctx,y=this.goalCenter()-60,left=dir===1?x:x-42,right=left+42;
- // Rede com profundidade, laterais e travessão iluminado.
- c.save();c.fillStyle="#dce8e51b";c.fillRect(left,y,42,120);
- c.strokeStyle="#dce8e5a8";c.lineWidth=1;
- for(let yy=y+5;yy<y+120;yy+=8){c.beginPath();c.moveTo(left,yy);c.lineTo(right,yy);c.stroke()}
- for(let xx=left+5;xx<right;xx+=8){c.beginPath();c.moveTo(xx,y);c.lineTo(xx,y+120);c.stroke()}
- c.strokeStyle="#aebbb8";c.lineWidth=7;c.beginPath();c.moveTo(left,y);c.lineTo(right,y);c.lineTo(right,y+120);c.stroke();
- c.strokeStyle="#f8fff9";c.lineWidth=4;c.beginPath();c.moveTo(left,y);c.lineTo(left,y+120);c.moveTo(left,y);c.lineTo(right,y);c.stroke();
- c.strokeStyle="#667b78";c.lineWidth=1.2;c.strokeRect(left,y,42,120);c.restore()}
- drawPlayer(p){const c=this.ctx,t=performance.now()/1000,run=Math.min(1,Math.hypot(p.vx,p.vy)/180),step=Math.sin(t*13+p.phase)*5*run,team=this.s.teams[p.side];
- c.save();c.translate(p.x,p.y);
- // Sombra projetada e corpo com volumes, uniforme, calção e chuteiras.
- c.fillStyle="#02080670";c.beginPath();c.ellipse(2,12,15,7,0,0,Math.PI*2);c.fill();
- c.lineCap="round";c.strokeStyle="#b98261";c.lineWidth=4.5;c.beginPath();c.moveTo(-5,3);c.lineTo(-9-step*.55,12);c.moveTo(5,3);c.lineTo(9+step*.55,12);c.stroke();
- c.strokeStyle=team.shorts;c.lineWidth=6;c.beginPath();c.moveTo(-9-step*.55,10);c.lineTo(-11-step*.55,17);c.moveTo(9+step*.55,10);c.lineTo(11+step*.55,17);c.stroke();
- c.fillStyle="#171b1b";c.beginPath();c.ellipse(-12-step*.55,18,5,2.5,-.2,0,Math.PI*2);c.ellipse(12+step*.55,18,5,2.5,.2,0,Math.PI*2);c.fill();
- c.strokeStyle="#b98261";c.lineWidth=4;c.beginPath();c.moveTo(-9,-7);c.lineTo(-15,-1);c.moveTo(9,-7);c.lineTo(15,-1);c.stroke();
- const shirt=c.createLinearGradient(-12,-17,12,8);shirt.addColorStop(0,team.trim);shirt.addColorStop(.28,team.shirt);shirt.addColorStop(1,"#101b18");
- c.fillStyle=shirt;c.strokeStyle="#ffffff99";c.lineWidth=1;c.beginPath();c.roundRect(-10,-16,20,23,5);c.fill();c.stroke();
- c.fillStyle=team.trim;c.fillRect(-2,-15,4,21);c.fillStyle="#ffffff";c.font="900 8px system-ui";c.textAlign="center";c.fillText(p.number,0,-2);
- c.fillStyle="#d9a982";c.beginPath();c.arc(0,-21,6.5,0,Math.PI*2);c.fill();
- c.fillStyle=p.i%2?"#30251e":"#171412";c.beginPath();c.arc(0,-23,6.5,Math.PI,Math.PI*2);c.fill();
- c.restore();
- if(p.side===0&&p.i===this.s.controlled){c.save();c.strokeStyle="#e5ff61";c.lineWidth=2;c.setLineDash([5,4]);c.beginPath();c.ellipse(p.x,p.y+1,22,12,0,0,Math.PI*2);c.stroke();c.setLineDash([]);c.fillStyle="#e5ff61";c.beginPath();c.moveTo(p.x,p.y-39);c.lineTo(p.x-6,p.y-47);c.lineTo(p.x+6,p.y-47);c.closePath();c.fill();c.restore()}}
- drawBall(b){const c=this.ctx,z=b.z||0,r=b.r;
- c.fillStyle="#0008";c.beginPath();c.ellipse(b.x+2,b.y+7,r*1.25,Math.max(3,r*.42),0,0,Math.PI*2);c.fill();
- const ball=c.createRadialGradient(b.x-r*.35,b.y-z-r*.45,1,b.x,b.y-z,r*1.2);ball.addColorStop(0,"#ffffff");ball.addColorStop(.68,"#e6e9e4");ball.addColorStop(1,"#89928d");
- c.fillStyle=ball;c.strokeStyle="#202a28";c.lineWidth=1.3;c.beginPath();c.arc(b.x,b.y-z,r,0,Math.PI*2);c.fill();c.stroke();
- c.save();c.translate(b.x,b.y-z);c.fillStyle="#202a28";c.beginPath();c.arc(0,0,r*.27,0,Math.PI*2);c.fill();
- c.beginPath();for(let i=0;i<5;i++){const a=-Math.PI/2+i*Math.PI*2/5;c.lineTo(Math.cos(a)*r*.62,Math.sin(a)*r*.62)}c.closePath();c.fill();
- c.strokeStyle="#46514c";c.lineWidth=.8;c.beginPath();c.arc(0,0,r*.82,0,Math.PI*2);c.stroke();c.restore()}
  setStick(x,y){const m=Math.hypot(x,y)||1;this.stick={x:x/m*Math.min(1,m),y:y/m*Math.min(1,m)}}
  kick(){this.kickBuffer=.45}
 }
