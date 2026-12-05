@@ -11,6 +11,7 @@ async function start(){await audio.start();const home=teamByName($("homeTeam").v
 $("play").addEventListener("click",start);$("again").addEventListener("click",start);
 function menu(){game?.stop();game=null;document.body.classList.remove("playing");$("game").hidden=true;$("menu").hidden=false;$("resultLayer").hidden=true;$("pauseLayer").hidden=true;event(null);audio.menuMusic();ads.showMenu()}
 $("backMenu").addEventListener("click",menu);$("quit").addEventListener("click",menu);
+$("cameraToggle").addEventListener("click",()=>{if(!game)return;const full=game.camera.mode!=="full";game.setCameraMode(full?"full":"dynamic");$("cameraToggle").textContent=full?"CAMPO INTEIRO":"CÂMERA DINÂMICA";$("cameraToggle").setAttribute("aria-pressed",String(full))});
 $("pause").addEventListener("click",()=>{if(!game)return;game.pause();$("pauseLayer").hidden=false});$("resume").addEventListener("click",()=>{$("pauseLayer").hidden=true;game?.resume()});
 $("soundToggle").addEventListener("click",async()=>{const muted=audio.toggle();if(!muted)await audio.start();$("soundToggle").textContent=muted?"🔇 SOM DESLIGADO":"🔊 SOM LIGADO";$("soundToggle").setAttribute("aria-pressed",String(!muted))});
 const pad=$("pad"),stick=$("stick");function movePad(e){const r=pad.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,max=r.width*.34,m=Math.hypot(dx,dy),scale=m>max?max/m:1,x=dx*scale,y=dy*scale;stick.style.transform="translate("+x+"px,"+y+"px)";game?.setStick(x/max,y/max)}
